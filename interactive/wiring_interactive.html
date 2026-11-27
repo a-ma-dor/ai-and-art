@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Hidden Wiring of Speech</title>
+  <style>
+    :root {
+      --bg: #07070b;
+      --panel: #0c0c12;
+      --panel-2: #12121a;
+      --border: rgba(233, 228, 216, 0.14);
+      --ink: #e9e4d8;
+      --ink-2: #8f8a80;
+      --gold: #f2c14e;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Georgia, "Times New Roman", serif;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .topbar {
+      padding: 16px 24px 8px;
+      background: var(--bg);
+      z-index: 4;
+    }
+
+    .title-block h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: normal;
+      letter-spacing: 0.01em;
+      color: var(--ink);
+    }
+
+    .title-block p {
+      margin: 3px 0 0;
+      font-size: 0.85rem;
+      color: var(--ink-2);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+
+    .status-banner {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      color: var(--ink-2);
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      pointer-events: none;
+    }
+
+    .hover-tooltip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 20;
+      max-width: 360px;
+      background: rgba(10, 10, 15, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(233, 228, 216, 0.16);
+      border-radius: 2px;
+      padding: 14px 18px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+      display: none;
+    }
+
+    .hover-tooltip .quote {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 0.96rem;
+      font-weight: normal;
+      line-height: 1.5;
+      letter-spacing: 0.01em;
+      margin: 0;
+      color: var(--ink);
+    }
+
+    .hover-tooltip .quote + .quote {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(233, 228, 216, 0.1);
+      color: rgba(233, 228, 216, 0.82);
+    }
+
+    .bottombar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 10px 24px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+      z-index: 4;
+    }
+
+    .legend-bar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.76rem;
+      color: var(--ink-2);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .control-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.76rem;
+      color: var(--ink-2);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .control-pill select {
+      background: var(--panel-2);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="title-block">
+      <h1 id="speechTitle">Donald J. Trump</h1>
+      <p id="speechSubtitle">Inaugural Address, 2017</p>
+    </div>
+  </header>
+
+  <main class="canvas-wrap">
+    <canvas id="portraitCanvas"></canvas>
+    <div class="status-banner" id="statusBanner"></div>
+  </main>
+
+  <footer class="bottombar">
+    <div class="legend-bar" id="legendBar"></div>
+
+    <div class="controls-group">
+      <label class="control-pill">
+        <span>Speech</span>
+        <select id="speechSelect">
+          <option value="trump_2017_inauguration">Trump — Inaugural (2017)</option>
+          <option value="meloni_2022_cpac">Meloni — CPAC (2022)</option>
+          <option value="wilders_2024_cpac">Wilders — CPAC (2024)</option>
+        </select>
+      </label>
+
+      <label class="control-pill">
+        <span>Emotion</span>
+        <select id="emotionFilter">
+          <option value="ALL">All</option>
+        </select>
+      </label>
+    </div>
+  </footer>
+
+  <div class="hover-tooltip" id="hoverTooltip"></div>
+
+  <script>
+    const DEFAULT_SPEECH = "trump_2017_inauguration";
+
+    const SPEECH_FALLBACK_META = {
+      trump_2017_inauguration: { speaker: "Donald J. Trump", title: "Inaugural Address", date: "2017-01-20" },
+      meloni_2022_cpac: { speaker: "Giorgia Meloni", title: "CPAC Speech", date: "2022-02-26" },
+      wilders_2024_cpac: { speaker: "Geert Wilders", title: "CPAC Hungary Speech", date: "2024-04-26" }
+    };
+
+    const BG = "#07070b";
+    const GOLD = "#f2c14e";
+    const DEFAULT_MIN_SIM = 0.45;
+    const MATPLOTLIB_PX_PER_UNIT = (12 * 72) / 2.24; // 385.714 pt per data unit
+
+    const EMOTION = {
+      ANGER: "#ff5b3d",
+      DEFIANCE: "#ff9d3a",
+      RESOLVE: "#e9d36b",
+      FEAR: "#5db7e3",
+      GRIEF: "#8c7ff0",
+      DISBELIEF: "#d08ee0",
+      IRONY: "#d9b48a",
+      HOPE: "#78e39a",
+      NEUTRAL: "#a9a59a"
+    };
+    const EMOTION_KEYS = Object.keys(EMOTION);
+
+    const requestedSpeech = new URLSearchParams(window.location.search).get("speech");
+    const initialSpeech = SPEECH_FALLBACK_META[requestedSpeech] ? requestedSpeech : DEFAULT_SPEECH;
+
+    const state = {
+      speechId: initialSpeech,
+      sentences: [],
+      sentenceMap: new Map(),
+      strokes: [],      // precomputed per-breath-group frame arrays matching wiring.py
+      events: [],
+      edges: [],
+      hoveredSegId: null,
+      hoveredEdge: null,
+      pointerX: 0,
+      pointerY: 0,
+      emotionFilter: "ALL",
+      minSim: DEFAULT_MIN_SIM,
+      hitStrokes: [],
+      hitEdges: [],
+      spiral: null,
+      t0: 0,
+      t1: 1
+    };
+
+    function applyMeta(speechId, meta) {
+      const m = meta || SPEECH_FALLBACK_META[speechId] || { speaker: speechId, title: "", date: "" };
+      const year = m.date ? String(m.date).slice(0, 4) : "";
+      const subtitle = m.title
+        ? `${m.title}${year ? ", " + year : ""}${m.excerpt ? " (excerpt)" : ""}`
+        : "";
+      document.getElementById("speechTitle").textContent = m.speaker || speechId;
+      document.getElementById("speechSubtitle").textContent = subtitle;
+      document.title = subtitle ? `${m.speaker} — ${subtitle}` : (m.speaker || speechId);
+      const select = document.getElementById("speechSelect");
+      if ([...select.options].some(o => o.value === speechId)) {
+        select.value = speechId;
+      }
+    }
+
+    function setStatus(html) {
+      const banner = document.getElementById("statusBanner");
+      if (!html) {
+        banner.style.display = "none";
+        banner.innerHTML = "";
+      } else {
+        banner.style.display = "flex";
+        banner.innerHTML = `<div>${html}</div>`;
+      }
+    }
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let cell = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            cell += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            cell += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ",") {
+            row.push(cell);
+            cell = "";
+          } else if (ch === "\n" || (ch === "\r" && next === "\n")) {
+            if (ch === "\r") i++;
+            row.push(cell);
+            if (row.some(v => v.trim() !== "")) rows.push(row);
+            row = [];
+            cell = "";
+          } else {
+            cell += ch;
+          }
+        }
+      }
+      if (cell.length > 0 || row.length > 0) {
+        row.push(cell);
+        if (row.some(v => v.trim() !== "")) rows.push(row);
+      }
+      if (!rows.length) return [];
+      const headers = rows[0].map(h => h.trim());
+      return rows.slice(1).map(r => {
+        const obj = {};
+        headers.forEach((h, idx) => { obj[h] = (r[idx] ?? "").trim(); });
+        return obj;
+      });
+    }
+
+    function hexToRgb(hex) {
+      const clean = (hex || EMOTION.NEUTRAL).replace("#", "");
+      const num = parseInt(clean, 16);
+      if (!Number.isFinite(num)) return [169, 165, 154];
+      return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+    }
+
+    function rgba(hexOrRgb, alpha) {
+      const [r, g, b] = Array.isArray(hexOrRgb) ? hexOrRgb : hexToRgb(hexOrRgb);
+      return `rgba(${r}, ${g}, ${b}, ${Math.max(0, Math.min(1, alpha))})`;
+    }
+
+    function mixRgb(hexA, hexB, t) {
+      const [r1, g1, b1] = hexToRgb(hexA);
+      const [r2, g2, b2] = hexToRgb(hexB);
+      return [
+        Math.round(r1 + (r2 - r1) * t),
+        Math.round(g1 + (g2 - g1) * t),
+        Math.round(b1 + (b2 - b1) * t)
+      ];
+    }
+
+    function clamp(v, lo, hi) {
+      return v < lo ? lo : (v > hi ? hi : v);
+    }
+
+    // --- Port of wiring.py _contours() ---
+    function computeContours(framesRows, wordsRows, levels, hop = 3) {
+      const sub = [];
+      for (let i = 0; i < framesRows.length; i += hop) {
+        sub.push(framesRows[i]);
+      }
+      const n = sub.length;
+      const time = new Float64Array(n);
+      const rawPitch = new Array(n);
+      const rawLoud = new Float64Array(n);
+
+      for (let i = 0; i < n; i++) {
+        const r = sub[i];
+        time[i] = Number(r.time) || 0;
+        const pHz = Number(r.pitch_hz);
+        const vp = Number(r.voiced_prob);
+        rawPitch[i] = (vp > 0.1 && Number.isFinite(pHz) && pHz > 0) ? pHz : null;
+        rawLoud[i] = Number(r.loudness_db) || 0;
+      }
+
+      // 1. Rolling median(9, center=True, min_periods=2) -> semitones clipped [-9, 9]
+      const baseHz = levels?.pitch_hz || 150;
+      const st = new Array(n).fill(null);
+      for (let i = 0; i < n; i++) {
+        const vals = [];
+        const lo = Math.max(0, i - 4);
+        const hi = Math.min(n - 1, i + 4);
+        for (let j = lo; j <= hi; j++) {
+          if (rawPitch[j] !== null) vals.push(rawPitch[j]);
+        }
+        if (vals.length >= 2) {
+          vals.sort((a, b) => a - b);
+          const mid = vals.length >> 1;
+          const med = (vals.length % 2 === 1) ? vals[mid] : 0.5 * (vals[mid - 1] + vals[mid]);
+          st[i] = clamp(12 * Math.log2(med / baseHz), -9, 9);
+        }
+      }
+
+      // 2. Linear interpolation with limit=20, limit_direction="both"
+      const interp = st.slice();
+      let i = 0;
+      while (i < n) {
+        if (interp[i] !== null) {
+          i++;
+          continue;
+        }
+        let j = i;
+        while (j < n && interp[j] === null) j++;
+        const gapLen = j - i;
+        const leftIdx = i - 1;
+        const rightIdx = j < n ? j : -1;
+
+        if (leftIdx >= 0 && rightIdx >= 0) {
+          // Interior gap: pandas interpolate(limit=20, limit_direction="both") fills up to 20 from left and 20 from right
+          const vL = interp[leftIdx];
+          const vR = interp[rightIdx];
+          const span = rightIdx - leftIdx;
+          for (let k = i; k < j; k++) {
+            if (k - leftIdx <= 20 || rightIdx - k <= 20) {
+              const frac = (k - leftIdx) / span;
+              interp[k] = vL + (vR - vL) * frac;
+            }
+          }
+        } else if (leftIdx >= 0) {
+          const fillEnd = Math.min(n, i + 20);
+          for (let k = i; k < fillEnd; k++) interp[k] = interp[leftIdx];
+        } else if (rightIdx >= 0) {
+          const fillStart = Math.max(0, j - 20);
+          for (let k = fillStart; k < j; k++) interp[k] = interp[rightIdx];
+        }
+        i = j;
+      }
+
+      // 3. Rolling mean(7, center=True, min_periods=1) on pitch_st
+      const pitchSt = new Array(n).fill(null);
+      for (let idx = 0; idx < n; idx++) {
+        let sum = 0, cnt = 0;
+        const lo = Math.max(0, idx - 3);
+        const hi = Math.min(n - 1, idx + 3);
+        for (let j = lo; j <= hi; j++) {
+          if (interp[j] !== null) { sum += interp[j]; cnt++; }
+        }
+        if (cnt > 0) pitchSt[idx] = sum / cnt;
+      }
+
+      // 4. Rolling mean(5, center=True, min_periods=1) on loudness_db - lv["loudness_db"]
+      const baseLoud = levels?.loudness_db ?? -20;
+      const loudRel = new Float64Array(n);
+      for (let idx = 0; idx < n; idx++) {
+        let sum = 0, cnt = 0;
+        const lo = Math.max(0, idx - 2);
+        const hi = Math.min(n - 1, idx + 2);
+        for (let j = lo; j <= hi; j++) {
+          sum += rawLoud[j];
+          cnt++;
+        }
+        loudRel[idx] = (sum / cnt) - baseLoud;
+      }
+
+      // 5. Assign seg_id from words_timeline.csv, then ffill().bfill()
+      const words = wordsRows
+        .map(w => ({
+          start: Number(w.start) || 0,
+          end: Number(w.end) || 0,
+          seg_id: Number(w.seg_id) || -1
+        }))
+        .filter(w => w.seg_id > 0)
+        .sort((a, b) => a.start - b.start);
+
+      const segIds = new Int32Array(n).fill(-1);
+      let wPtr = 0;
+      for (let idx = 0; idx < n; idx++) {
+        const t = time[idx];
+        while (wPtr < words.length && words[wPtr].end < t) wPtr++;
+        for (let k = wPtr; k < words.length && words[k].start <= t; k++) {
+          if (t >= words[k].start && t <= words[k].end) {
+            segIds[idx] = words[k].seg_id;
+          }
+        }
+      }
+      let lastSeg = -1;
+      for (let idx = 0; idx < n; idx++) {
+        if (segIds[idx] !== -1) lastSeg = segIds[idx];
+        else if (lastSeg !== -1) segIds[idx] = lastSeg;
+      }
+      let nextSeg = -1;
+      for (let idx = n - 1; idx >= 0; idx--) {
+        if (segIds[idx] !== -1) nextSeg = segIds[idx];
+        else if (nextSeg !== -1) segIds[idx] = nextSeg;
+      }
+
+      return { time, pitchSt, loudRel, segIds };
+    }
+
+    // --- Port of wiring.py _gesture() (polynomial fit up to degree 3) ---
+    function fitGesture(tArr, pArr, maxDegree = 3) {
+      const n = tArr.length;
+      const validX = [];
+      const validY = [];
+      const span = Math.max(tArr[n - 1] - tArr[0], 1e-6);
+
+      for (let i = 0; i < n; i++) {
+        if (pArr[i] !== null && Number.isFinite(pArr[i])) {
+          validX.push((tArr[i] - tArr[0]) / span);
+          validY.push(pArr[i]);
+        }
+      }
+      if (validX.length < 4) return new Float64Array(n);
+
+      const deg = Math.min(
+        maxDegree,
+        1 + Math.floor((tArr[n - 1] - tArr[0]) / 1.0),
+        validX.length - 1
+      );
+      const m = deg + 1;
+
+      // Solve normal equations (X^T X) c = X^T y via Gaussian elimination
+      const A = Array.from({ length: m }, () => new Float64Array(m));
+      const B = new Float64Array(m);
+
+      for (let k = 0; k < validX.length; k++) {
+        const x = validX[k];
+        const y = validY[k];
+        const powers = new Float64Array(2 * deg + 1);
+        powers[0] = 1;
+        for (let p = 1; p <= 2 * deg; p++) powers[p] = powers[p - 1] * x;
+
+        for (let r = 0; r < m; r++) {
+          B[r] += powers[r] * y;
+          for (let c = 0; c < m; c++) {
+            A[r][c] += powers[r + c];
+          }
+        }
+      }
+
+      for (let col = 0; col < m; col++) {
+        let pivot = col;
+        for (let r = col + 1; r < m; r++) {
+          if (Math.abs(A[r][col]) > Math.abs(A[pivot][col])) pivot = r;
+        }
+        [A[col], A[pivot]] = [A[pivot], A[col]];
+        [B[col], B[pivot]] = [B[pivot], B[col]];
+
+        const div = A[col][col];
+        if (Math.abs(div) < 1e-12) return new Float64Array(n);
+        for (let c = col; c < m; c++) A[col][c] /= div;
+        B[col] /= div;
+
+        for (let r = 0; r < m; r++) {
+          if (r === col) continue;
+          const factor = A[r][col];
+          for (let c = col; c < m; c++) A[r][c] -= factor * A[col][c];
+          B[r] -= factor * B[col];
+        }
+      }
+
+      const out = new Float64Array(n);
+      for (let i = 0; i < n; i++) {
+        const x = (tArr[i] - tArr[0]) / span;
+        let val = 0;
+        for (let d = deg; d >= 0; d--) val = val * x + B[d];
+        out[i] = clamp(val, -9, 9);
+      }
+      return out;
+    }
+
+    class Spiral {
+      constructor(t0, t1, turns, r0 = 0.22, r1 = 1.0) {
+        this.t0 = t0;
+        this.t1 = t1;
+        this.turns = turns;
+        this.r0 = r0;
+        this.r1 = r1;
+      }
+      u(t) {
+        const span = Math.max(this.t1 - this.t0, 1e-6);
+        return clamp((t - this.t0) / span, 0, 1);
+      }
+      point(t, offset = 0) {
+        const u = this.u(t);
+        const theta = Math.PI / 2 - 2 * Math.PI * this.turns * u;
+        const r = this.r0 + (this.r1 - this.r0) * u + offset;
+        return [Math.cos(theta) * r, Math.sin(theta) * r];
+      }
+      get ringGap() {
+        return (this.r1 - this.r0) / Math.max(this.turns, 1e-6);
+      }
+    }
+
+    function ingestData({ sentences, groups, events, edges, frames, words, levels }) {
+      const activeSpeech = state.speechId;
+
+      state.sentences = sentences.map((s, idx) => ({
+        ...s,
+        seg_id: Number(s.seg_id ?? idx + 1),
+        start: Number(s.start) || 0,
+        end: Number(s.end) || 0,
+        emotion: String(s.emotion || "NEUTRAL").toUpperCase()
+      }));
+
+      state.sentenceMap.clear();
+      state.sentences.forEach(s => state.sentenceMap.set(s.seg_id, s));
+
+      state.events = events.map(ev => ({
+        ...ev,
+        label: String(ev.label || "").toLowerCase(),
+        start: Number(ev.start) || 0,
+        end: Number(ev.end) || 0,
+        peak: Number(ev.peak) || 0.5
+      }));
+
+      state.edges = edges
+        .map(e => ({
+          ...e,
+          seg_a: Number(e.seg_a),
+          seg_b: Number(e.seg_b),
+          similarity: Number(e.similarity) || 0,
+          time_gap_s: Number(e.time_gap_s) || 0
+        }))
+        .filter(e =>
+          e.kind === "within" &&
+          e.speech_a === activeSpeech &&
+          Number.isFinite(e.seg_a) &&
+          Number.isFinite(e.seg_b) &&
+          e.seg_a !== e.seg_b &&
+          e.time_gap_s > 20
+        );
+
+      const wordStarts = words.map(w => Number(w.start)).filter(Number.isFinite);
+      const wordEnds = words.map(w => Number(w.end)).filter(Number.isFinite);
+      const applauseEnds = state.events.filter(ev => ev.label === "applause").map(ev => ev.end).filter(Number.isFinite);
+
+      const t0 = wordStarts.length ? Math.min(...wordStarts) : 0;
+      const maxWordEnd = wordEnds.length ? Math.max(...wordEnds) : 60;
+      const t1 = Math.max(maxWordEnd, applauseEnds.length ? Math.max(...applauseEnds) : maxWordEnd);
+
+      state.t0 = t0;
+      state.t1 = t1;
+      const minutes = (t1 - t0) / 60;
+      state.spiral = new Spiral(t0, t1, 1.25 * Math.sqrt(Math.max(minutes, 0.25)));
+
+      // Precompute frame-accurate breath strokes matching wiring.py
+      const contours = computeContours(frames, words, levels, 3);
+      const fTime = contours.time;
+      const fPitch = contours.pitchSt;
+      const fLoud = contours.loudRel;
+      const fSeg = contours.segIds;
+
+      const strokes = [];
+      let searchStart = 0;
+
+      for (const g of groups) {
+        const gStart = Number(g.start) || 0;
+        const gEnd = Number(g.end) || 0;
+        if (gEnd <= gStart) continue;
+
+        while (searchStart < fTime.length && fTime[searchStart] < gStart) searchStart++;
+        let searchEnd = searchStart;
+        while (searchEnd < fTime.length && fTime[searchEnd] <= gEnd) searchEnd++;
+
+        const count = searchEnd - searchStart;
+        if (count < 3) continue;
+
+        const tSlice = fTime.subarray(searchStart, searchEnd);
+        const pSlice = fPitch.slice(searchStart, searchEnd);
+        const lSlice = fLoud.subarray(searchStart, searchEnd);
+        const sSlice = fSeg.subarray(searchStart, searchEnd);
+
+        const pitchFit = fitGesture(tSlice, pSlice, 3);
+        const baseWidth = new Float64Array(count);
+        const emotions = new Array(count);
+
+        for (let k = 0; k < count; k++) {
+          const loud = clamp((lSlice[k] + 18) / 24, 0.02, 1);
+          const taper = Math.pow(Math.sin((Math.PI * k) / (count - 1)), 0.35);
+          baseWidth[k] = 0.25 + 3.2 * loud * taper;
+          const sent = state.sentenceMap.get(sSlice[k]);
+          emotions[k] = sent?.emotion || "NEUTRAL";
+        }
+
+        strokes.push({
+          times: tSlice,
+          pitchFit,
+          baseWidth,
+          segIds: sSlice,
+          emotions
+        });
+      }
+
+      state.strokes = strokes;
+      state.hoveredSegId = null;
+      state.hoveredEdge = null;
+      state.emotionFilter = "ALL";
+
+      setStatus(null);
+      populateEmotionFilter();
+      renderLegend();
+      updateTooltip();
+      draw();
+    }
+
+    function populateEmotionFilter() {
+      const select = document.getElementById("emotionFilter");
+      const presentSet = new Set(state.sentences.map(s => s.emotion));
+      const ordered = EMOTION_KEYS.filter(k => presentSet.has(k));
+      select.innerHTML = `<option value="ALL">All</option>` +
+        ordered.map(em => `<option value="${em}">${em.toLowerCase()}</option>`).join("");
+      select.value = state.emotionFilter;
+    }
+
+    function renderLegend() {
+      const bar = document.getElementById("legendBar");
+      const presentSet = new Set(state.sentences.map(s => s.emotion));
+      const ordered = EMOTION_KEYS.filter(k => presentSet.has(k));
+      const emoHtml = ordered.map(em =>
+        `<span class="legend-item"><span class="dot" style="background:${EMOTION[em]}"></span>${em.toLowerCase()}</span>`
+      ).join("");
+      bar.innerHTML = emoHtml +
+        `<span class="legend-item"><span class="dot" style="background:${GOLD}"></span>applause</span>`;
+    }
+
+    function sentenceMid(segId) {
+      const s = state.sentenceMap.get(segId);
+      if (!s) return null;
+      return (s.start + s.end) / 2;
+    }
+
+    function draw() {
+      const canvas = document.getElementById("portraitCanvas");
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+
+      const ctx = canvas.getContext("2d");
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.fillStyle = BG;
+      ctx.fillRect(0, 0, rect.width, rect.height);
+
+      if (!state.spiral) {
+        ctx.restore();
+        return;
+      }
+
+      const size = Math.min(rect.width, rect.height);
+      const cx = rect.width / 2;
+      const cy = rect.height / 2;
+      const lim = 1.12;
+      const scale = (size * 0.5) / lim;
+      const lwScale = scale / MATPLOTLIB_PX_PER_UNIT;
+      const toScreen = (x, y) => [cx + x * scale, cy - y * scale];
+
+      const highlightActive = state.hoveredSegId !== null || state.hoveredEdge !== null;
+      const focusSeg = state.hoveredSegId;
+      const focusEdge = state.hoveredEdge;
+
+      const connectedSegs = new Set();
+      if (focusSeg !== null) {
+        connectedSegs.add(focusSeg);
+        state.edges.forEach(e => {
+          if (e.similarity >= state.minSim) {
+            if (e.seg_a === focusSeg) connectedSegs.add(e.seg_b);
+            if (e.seg_b === focusSeg) connectedSegs.add(e.seg_a);
+          }
+        });
+      }
+      if (focusEdge) {
+        connectedSegs.add(focusEdge.seg_a);
+        connectedSegs.add(focusEdge.seg_b);
+      }
+
+      state.hitEdges = [];
+      state.hitStrokes = [];
+
+      // 1. Wiring (echo threads, dual-pass glow + core matching wiring.py)
+      const visibleEdges = state.edges.filter(e => {
+        if (e.similarity < state.minSim) return false;
+        if (state.emotionFilter === "ALL") return true;
+        const sa = state.sentenceMap.get(e.seg_a);
+        const sb = state.sentenceMap.get(e.seg_b);
+        return sa?.emotion === state.emotionFilter || sb?.emotion === state.emotionFilter;
+      });
+      const density = Math.pow(Math.min(1.0, 40 / Math.max(visibleEdges.length, 1)), 0.5);
+
+      for (const e of visibleEdges) {
+        const ma = sentenceMid(e.seg_a);
+        const mb = sentenceMid(e.seg_b);
+        if (ma === null || mb === null) continue;
+
+        const [xa, ya] = state.spiral.point(ma);
+        const [xb, yb] = state.spiral.point(mb);
+        const k = 0.25 + 0.5 * Math.min(1.0, Math.abs(mb - ma) / Math.max(state.t1 - state.t0, 1));
+        const mx = ((xa + xb) / 2) * (1 - k);
+        const my = ((ya + yb) / 2) * (1 - k);
+
+        const sa = state.sentenceMap.get(e.seg_a);
+        const sb = state.sentenceMap.get(e.seg_b);
+        const ca = EMOTION[sa?.emotion] || EMOTION.NEUTRAL;
+        const cb = EMOTION[sb?.emotion] || EMOTION.NEUTRAL;
+        const strength = clamp((e.similarity - DEFAULT_MIN_SIM) / 0.45, 0.1, 1);
+
+        const isConnected =
+          focusEdge === e ||
+          (focusSeg !== null && (e.seg_a === focusSeg || e.seg_b === focusSeg));
+
+        const steps = 59;
+        const pts = [];
+        for (let i = 0; i <= steps; i++) {
+          const tt = i / steps;
+          const px = (1 - tt) ** 2 * xa + 2 * (1 - tt) * tt * mx + tt ** 2 * xb;
+          const py = (1 - tt) ** 2 * ya + 2 * (1 - tt) * tt * my + tt ** 2 * yb;
+          pts.push(toScreen(px, py));
+        }
+
+        const glowBaseAlpha = (0.06 + 0.10 * strength) * density;
+        const coreBaseAlpha = (0.30 + 0.45 * strength) * density;
+
+        const glowAlpha = highlightActive
+          ? (isConnected ? Math.min(0.45, glowBaseAlpha + 0.18) : 0.01)
+          : glowBaseAlpha;
+        const coreAlpha = highlightActive
+          ? (isConnected ? Math.min(1, coreBaseAlpha + 0.55) : 0.05)
+          : coreBaseAlpha;
+
+        const boost = isConnected ? 1.8 : 0;
+        const glowLw = ((2.5 + 5.0 * strength) + boost * 2) * lwScale;
+        const coreLw = ((0.5 + 1.1 * strength) + boost) * lwScale;
+
+        for (let i = 0; i < pts.length - 1; i++) {
+          const rgb = mixRgb(ca, cb, i / (pts.length - 1));
+          ctx.lineCap = "round";
+
+          ctx.beginPath();
+          ctx.moveTo(pts[i][0], pts[i][1]);
+          ctx.lineTo(pts[i + 1][0], pts[i + 1][1]);
+          ctx.strokeStyle = rgba(rgb, glowAlpha);
+          ctx.lineWidth = Math.max(1.2, glowLw);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(pts[i][0], pts[i][1]);
+          ctx.lineTo(pts[i + 1][0], pts[i + 1][1]);
+          ctx.strokeStyle = rgba(rgb, coreAlpha);
+          ctx.lineWidth = Math.max(0.7, coreLw);
+          ctx.stroke();
+        }
+
+        state.hitEdges.push({ edge: e, pts });
+      }
+
+      // 2. Applause halos (exact parameters from wiring.py)
+      for (const ev of state.events) {
+        if (ev.label !== "applause" || ev.end <= state.t0) continue;
+        const startT = Math.max(ev.start, state.t0);
+        const endT = Math.min(ev.end, state.t1);
+        const steps = 39;
+        const screenPts = [];
+        for (let i = 0; i <= steps; i++) {
+          const t = startT + ((endT - startT) * i) / steps;
+          const [x, y] = state.spiral.point(t);
+          screenPts.push(toScreen(x, y));
+        }
+
+        const passes = [
+          [26, 0.04],
+          [16, 0.07],
+          [8, 0.12]
+        ];
+        for (const [k, a] of passes) {
+          ctx.beginPath();
+          screenPts.forEach(([sx, sy], idx) => idx === 0 ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy));
+          ctx.strokeStyle = rgba(GOLD, a);
+          ctx.lineWidth = k * lwScale * (0.6 + 0.4 * ev.peak);
+          ctx.lineCap = "round";
+          ctx.stroke();
+        }
+
+        ctx.beginPath();
+        screenPts.forEach(([sx, sy], idx) => idx === 0 ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy));
+        ctx.strokeStyle = rgba(GOLD, 0.90);
+        ctx.lineWidth = 1.6 * lwScale;
+        ctx.lineCap = "round";
+        ctx.stroke();
+      }
+
+      // 3. The voice: breath-group strokes bent by pitch contour, dual-pass glow + core
+      const amp = state.spiral.ringGap * 0.04;
+
+      for (const st of state.strokes) {
+        const { times, pitchFit, baseWidth, segIds, emotions } = st;
+        const n = times.length;
+        const screenPts = new Array(n);
+
+        for (let i = 0; i < n; i++) {
+          const [x, y] = state.spiral.point(times[i], pitchFit[i] * amp);
+          screenPts[i] = toScreen(x, y);
+        }
+
+        for (let i = 0; i < n - 1; i++) {
+          const emo = emotions[i];
+          if (state.emotionFilter !== "ALL" && emo !== state.emotionFilter) continue;
+
+          const segId = segIds[i];
+          const isDirect = segId > 0 && (
+            segId === focusSeg ||
+            (focusEdge && (segId === focusEdge.seg_a || segId === focusEdge.seg_b))
+          );
+          const isLinked = segId > 0 && connectedSegs.has(segId);
+          const dimmed = highlightActive && !isLinked;
+
+          const col = EMOTION[emo] || EMOTION.NEUTRAL;
+          const wCore = (baseWidth[i] + (isDirect ? 2.2 : (isLinked ? 1.0 : 0))) * lwScale;
+
+          ctx.lineCap = "round";
+
+          // Glow pass (zorder=3 in wiring.py)
+          ctx.beginPath();
+          ctx.moveTo(screenPts[i][0], screenPts[i][1]);
+          ctx.lineTo(screenPts[i + 1][0], screenPts[i + 1][1]);
+          ctx.strokeStyle = rgba(col, dimmed ? 0.015 : 0.10);
+          ctx.lineWidth = Math.max(2.0, wCore * 4);
+          ctx.stroke();
+
+          // Core pass (zorder=4 in wiring.py)
+          ctx.beginPath();
+          ctx.moveTo(screenPts[i][0], screenPts[i][1]);
+          ctx.lineTo(screenPts[i + 1][0], screenPts[i + 1][1]);
+          ctx.strokeStyle = rgba(col, dimmed ? 0.14 : 0.95);
+          ctx.lineWidth = Math.max(0.8, wCore);
+          ctx.stroke();
+        }
+
+        state.hitStrokes.push({ pts: screenPts, segIds, emotions });
+      }
+
+      ctx.restore();
+    }
+
+    function distToSegment(px, py, x1, y1, x2, y2) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const lenSq = dx * dx + dy * dy;
+      if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+      const t = clamp(((px - x1) * dx + (py - y1) * dy) / lenSq, 0, 1);
+      return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+    }
+
+    function findHit(px, py) {
+      for (const s of state.hitStrokes) {
+        for (let i = 0; i < s.pts.length - 1; i++) {
+          if (state.emotionFilter !== "ALL" && s.emotions[i] !== state.emotionFilter) continue;
+          const d = distToSegment(px, py, s.pts[i][0], s.pts[i][1], s.pts[i + 1][0], s.pts[i + 1][1]);
+          if (d < 8 && s.segIds[i] > 0) return { type: "stroke", segId: s.segIds[i] };
+        }
+      }
+      for (const h of state.hitEdges) {
+        for (let i = 0; i < h.pts.length - 1; i++) {
+          const d = distToSegment(px, py, h.pts[i][0], h.pts[i][1], h.pts[i + 1][0], h.pts[i + 1][1]);
+          if (d < 5) return { type: "edge", edge: h.edge };
+        }
+      }
+      return null;
+    }
+
+    function updateTooltip() {
+      const tip = document.getElementById("hoverTooltip");
+
+      if (state.hoveredEdge) {
+        const e = state.hoveredEdge;
+        const sa = state.sentenceMap.get(e.seg_a);
+        const sb = state.sentenceMap.get(e.seg_b);
+        const textA = (sa?.text || e.text_a || "").trim();
+        const textB = (sb?.text || e.text_b || "").trim();
+        if (!textA && !textB) {
+          tip.style.display = "none";
+          return;
+        }
+        tip.innerHTML = [
+          textA ? `<p class="quote">“${textA}”</p>` : "",
+          textB ? `<p class="quote">“${textB}”</p>` : ""
+        ].join("");
+      } else if (state.hoveredSegId !== null) {
+        const s = state.sentenceMap.get(state.hoveredSegId);
+        const text = (s?.text || "").trim();
+        if (!text) {
+          tip.style.display = "none";
+          return;
+        }
+        tip.innerHTML = `<p class="quote">“${text}”</p>`;
+      } else {
+        tip.style.display = "none";
+        return;
+      }
+
+      tip.style.display = "block";
+      const pad = 18;
+      const canvasRect = document.getElementById("portraitCanvas").getBoundingClientRect();
+      const centerX = canvasRect.left + canvasRect.width / 2;
+      const tRect = tip.getBoundingClientRect();
+
+      let left;
+      if (state.pointerX < centerX) {
+        left = Math.max(12, state.pointerX - tRect.width - pad);
+      } else {
+        left = Math.min(window.innerWidth - tRect.width - 12, state.pointerX + pad);
+      }
+
+      let top = state.pointerY + pad;
+      if (top + tRect.height > window.innerHeight - 12) {
+        top = Math.max(12, state.pointerY - tRect.height - pad);
+      }
+
+      tip.style.left = `${left}px`;
+      tip.style.top = `${top}px`;
+    }
+
+    async function fetchTextFirst(candidates) {
+      for (const url of candidates) {
+        try {
+          const res = await fetch(url);
+          if (res.ok) return await res.text();
+        } catch {
+          // try next path
+        }
+      }
+      return null;
+    }
+
+    async function loadSpeech(speechId) {
+      state.speechId = speechId;
+      state.spiral = null;
+      applyMeta(speechId, null);
+      setStatus(`Loading <strong>${speechId}</strong>…`);
+      draw();
+
+      const roots = ["..", ".", "../.."];
+      const metaText = await fetchTextFirst(roots.map(r => `${r}/data/speeches/${speechId}/meta.json`));
+      if (metaText) {
+        try { applyMeta(speechId, JSON.parse(metaText)); } catch {}
+      }
+
+      const [sText, gText, evText, edText, fText, wText, lvText] = await Promise.all([
+        fetchTextFirst(roots.map(r => `${r}/output/${speechId}/sentences.csv`)),
+        fetchTextFirst(roots.map(r => `${r}/output/${speechId}/structure/breath_groups.csv`)),
+        fetchTextFirst(roots.map(r => `${r}/output/${speechId}/reaction_events.csv`)),
+        fetchTextFirst(roots.map(r => `${r}/output/compare/structure/echo_edges.csv`)),
+        fetchTextFirst(roots.map(r => `${r}/output/${speechId}/frames.csv`)),
+        fetchTextFirst(roots.map(r => `${r}/output/${speechId}/words_timeline.csv`)),
+        fetchTextFirst(roots.map(r => `${r}/output/${speechId}/speaker_levels.json`))
+      ]);
+
+      if (sText && gText && fText && wText && lvText) {
+        ingestData({
+          sentences: parseCSV(sText),
+          groups: parseCSV(gText),
+          events: evText ? parseCSV(evText) : [],
+          edges: edText ? parseCSV(edText) : [],
+          frames: parseCSV(fText),
+          words: parseCSV(wText),
+          levels: JSON.parse(lvText)
+        });
+      } else {
+        const protocolHint = window.location.protocol === "file:"
+          ? "<br>Apri la pagina tramite un server HTTP locale (es. Live Server o <code>uv run python -m http.server</code>)."
+          : "";
+        setStatus(
+          `Impossibile caricare tutti i file CSV/JSON per <strong>${speechId}</strong>.${protocolHint}`
+        );
+      }
+    }
+
+    const canvas = document.getElementById("portraitCanvas");
+    canvas.addEventListener("mousemove", e => {
+      const rect = canvas.getBoundingClientRect();
+      state.pointerX = e.clientX;
+      state.pointerY = e.clientY;
+      const hit = findHit(e.clientX - rect.left, e.clientY - rect.top);
+      state.hoveredSegId = hit?.type === "stroke" ? hit.segId : null;
+      state.hoveredEdge = hit?.type === "edge" ? hit.edge : null;
+      canvas.style.cursor = hit ? "pointer" : "crosshair";
+      updateTooltip();
+      draw();
+    });
+
+    canvas.addEventListener("mouseleave", () => {
+      state.hoveredSegId = null;
+      state.hoveredEdge = null;
+      updateTooltip();
+      draw();
+    });
+
+    document.getElementById("emotionFilter").addEventListener("change", e => {
+      state.emotionFilter = e.target.value;
+      draw();
+    });
+
+    document.getElementById("speechSelect").addEventListener("change", e => {
+      const nextSpeech = e.target.value;
+      const url = new URL(window.location.href);
+      url.searchParams.set("speech", nextSpeech);
+      window.history.replaceState({}, "", url);
+      loadSpeech(nextSpeech);
+    });
+
+    window.addEventListener("resize", draw);
+    loadSpeech(state.speechId);
+  </script>
+</body>
+</html>
