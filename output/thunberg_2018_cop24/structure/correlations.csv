@@ -30,8 +30,8 @@ words_per_s,has_accusation,-0.4342,0.0103,34,False
 n_words,words_per_s,-0.416,0.0144,34,True
 device_count,has_contrast,0.4156,0.0145,34,True
 intensity,has_direct_address,0.4152,0.0146,34,False
-device_count,has_anaphora,0.4135,0.0151,34,True
 device_count,has_warning,0.4135,0.0151,34,True
+device_count,has_anaphora,0.4135,0.0151,34,True
 pace_wps_last5s,applause_vote,-0.4095,0.0162,34,False
 intensity,has_personal_testimony,-0.4083,0.0165,34,False
 n_words,device_count,0.4079,0.0166,34,False
@@ -75,8 +75,8 @@ pause_after_s,has_puzzle_solution,0.2801,0.1143,33,False
 words_per_s,applause_vote,-0.2775,0.1121,34,False
 pause_after_s,has_rhetorical_question,0.2768,0.1189,33,False
 n_words,got_applause,-0.2755,0.1148,34,False
-position,got_applause,0.275,0.1154,34,False
 duration_s,got_applause,-0.275,0.1154,34,False
+position,got_applause,0.275,0.1154,34,False
 duration_s,pause_after_s,0.2736,0.1234,33,False
 has_direct_address,has_personal_testimony,-0.2724,0.119,34,False
 end_loudness_rel_db,has_direct_address,0.2724,0.1192,34,False
@@ -154,8 +154,8 @@ device_count,has_punchline,0.1528,0.3883,34,True
 end_loudness_rel_db,intensity,0.1525,0.3893,34,False
 peak_loudness_rel_db,has_direct_address,0.1506,0.3952,34,False
 n_words,end_loudness_rel_db,0.1482,0.403,34,False
-end_pitch_rel_st,has_warning,-0.1451,0.428,32,False
 pitch_fall_st,has_rhetorical_question,-0.1451,0.428,32,False
+end_pitch_rel_st,has_warning,-0.1451,0.428,32,False
 applause_vote,has_anaphora,-0.1432,0.4192,34,False
 words_per_s,has_personal_testimony,0.1393,0.432,34,False
 has_personal_testimony,has_puzzle_solution,0.1333,0.4522,34,False
@@ -172,8 +172,8 @@ n_words,has_direct_address,0.1252,0.4806,34,False
 pitch_fall_st,has_accusation,-0.1241,0.4985,32,False
 end_loudness_rel_db,pace_wps_last5s,-0.1219,0.4923,34,False
 words_per_s,has_anaphora,-0.1216,0.4935,34,False
-got_applause,has_direct_address,-0.1204,0.4977,34,False
 got_applause,has_contrast,-0.1204,0.4977,34,False
+got_applause,has_direct_address,-0.1204,0.4977,34,False
 peak_loudness_rel_db,intensity,0.1182,0.5054,34,False
 peak_loudness_rel_db,has_puzzle_solution,0.1147,0.5184,34,False
 got_applause,has_accusation,-0.1124,0.5269,34,False
@@ -188,8 +188,8 @@ end_pitch_rel_st,pause_after_s,-0.1006,0.5837,32,False
 words_per_s,has_warning,0.1004,0.5721,34,False
 pitch_fall_st,device_count,-0.1002,0.5854,32,False
 pitch_fall_st,intensity,-0.0993,0.5888,32,False
-has_anaphora,has_rhetorical_question,-0.0968,0.5861,34,False
 has_rhetorical_question,has_warning,-0.0968,0.5861,34,False
+has_anaphora,has_rhetorical_question,-0.0968,0.5861,34,False
 got_applause,has_punchline,-0.0966,0.587,34,False
 position,end_pitch_rel_st,-0.0946,0.6066,32,False
 pause_after_s,has_warning,-0.0941,0.6024,33,False
@@ -229,13 +229,13 @@ has_contrast,has_direct_address,0.0593,0.7391,34,False
 peak_loudness_rel_db,has_rhetorical_question,0.0581,0.744,34,False
 pause_after_s,intensity,0.0556,0.7584,33,False
 got_applause,has_warning,-0.0542,0.761,34,False
-got_applause,has_anaphora,-0.0542,0.761,34,False
 got_applause,has_rhetorical_question,-0.0542,0.761,34,False
+got_applause,has_anaphora,-0.0542,0.761,34,False
 pace_wps_last5s,has_warning,-0.0529,0.7664,34,False
 pace_wps_last5s,has_anaphora,-0.0529,0.7664,34,False
 pause_after_s,device_count,0.0523,0.7726,33,False
-pitch_fall_st,has_anaphora,0.0523,0.7764,32,False
 pitch_fall_st,has_warning,-0.0523,0.7764,32,False
+pitch_fall_st,has_anaphora,0.0523,0.7764,32,False
 has_personal_testimony,has_rhetorical_question,0.0484,0.7858,34,False
 pace_wps_last5s,has_rhetorical_question,0.0476,0.7892,34,False
 peak_loudness_rel_db,has_personal_testimony,-0.0442,0.8041,34,False

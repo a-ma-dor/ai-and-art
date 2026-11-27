@@ -216,3 +216,72 @@ def consensus(runs: list[SpeechAnnotation]) -> tuple[SpeechAnnotation, pd.DataFr
             "device_agreement": float(np.mean([max(p, 1 - p) for p in shares])) if shares else 1.0,
         })
     return SpeechAnnotation(sentences=sentences), pd.DataFrame(rows)
+
+OPENAI_MODEL = "gpt-5-mini"
+
+
+def _openai_key() -> str:
+    """OPENAI_API_KEY from the environment, else from the gitignored .env file."""
+    import os
+
+    if os.environ.get("OPENAI_API_KEY"):
+        return os.environ["OPENAI_API_KEY"]
+    env = Path(__file__).resolve().parents[2] / ".env"
+    if env.exists():
+        for line in env.read_text().splitlines():
+            if line.startswith("OPENAI_API_KEY="):
+                return line.split("=", 1)[1].strip()
+    raise RuntimeError("Set OPENAI_API_KEY (environment or AI-Art/.env)")
+
+
+def tag_with_openai(segments: pd.DataFrame, context: str, prompt_file: str = "rhetoric_v1.md",
+                    model: str = OPENAI_MODEL, log: list | None = None) -> SpeechAnnotation:
+    """Same prompt and schema as tag_with_claude/gemini, run on OpenAI with structured outputs."""
+    import time
+    from openai import APIStatusError, OpenAI, RateLimitError
+
+    log = log if log is not None else []
+    client = OpenAI(api_key=_openai_key())
+    system_prompt = (PROMPTS / prompt_file).read_text()
+    user_msg = build_user_message(segments, context)
+
+    retries = 0
+    while True:
+        entry = {"time": _now(), "model": model}
+        try:
+            response = client.chat.completions.parse(
+                model=model,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_msg},
+                ],
+                response_format=SpeechAnnotation,
+            )
+        except (RateLimitError, APIStatusError) as e:
+            status_code = getattr(e, "status_code", None)
+            if status_code not in (429, 500, 502, 503, 504):
+                raise
+            log.append({**entry, "status": "server_error", "error": f"{status_code} {type(e).__name__}"})
+            retries += 1
+            if retries > 5:
+                raise
+            wait = 15 * 2 ** (retries - 1)
+            print(f"{model}: {status_code}, retrying in {wait} s")
+            time.sleep(wait)
+            continue
+
+        msg = response.choices[0].message
+        raw = msg.content or ""
+        if msg.refusal or msg.parsed is None:
+            log.append({**entry, "status": "invalid_output", "error": str(msg.refusal), "raw_response": raw})
+            raise RuntimeError(f"OpenAI refused or failed to parse: {msg.refusal}")
+
+        result = msg.parsed
+        missing = set(segments.seg_id) - {s.seg_id for s in result.sentences}
+        if missing:
+            log.append({**entry, "status": "incomplete", "error": f"missing seg_ids {sorted(missing)}",
+                        "raw_response": raw})
+            raise RuntimeError(f"no annotation for seg_ids {sorted(missing)}")
+
+        log.append({**entry, "status": "ok", "raw_response": raw})
+        return result

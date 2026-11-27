@@ -1,0 +1,15 @@
+a,b,peak_lag_s,peak_r,at_window_edge,speech
+applause_vote,applause_prob,6.0,0.265,True,Trump 2017
+intensity,applause_prob,-4.9,-0.092,False,Trump 2017
+intensity,loudness_db,3.5,0.092,False,Trump 2017
+loudness_db,applause_prob,0.2,-0.195,False,Trump 2017
+loudness_db,pause,0.0,-0.796,False,Trump 2017
+pause,applause_prob,-1.3,-0.174,False,Trump 2017
+pitch_hz,applause_prob,-0.4,0.376,False,Trump 2017
+applause_vote,applause_prob,4.8,0.186,False,Meloni 2022
+intensity,applause_prob,-1.8,-0.132,False,Meloni 2022
+intensity,loudness_db,-5.1,0.107,False,Meloni 2022
+loudness_db,applause_prob,6.0,0.143,True,Meloni 2022
+loudness_db,pause,0.0,-0.825,False,Meloni 2022
+pause,applause_prob,-1.4,-0.167,False,Meloni 2022
+pitch_hz,applause_prob,-0.6,0.32,False,Meloni 2022

@@ -165,9 +165,9 @@ device_count,has_statistic,-0.163,0.3215,39,True
 pause_after_s,has_accusation,0.1626,0.3293,38,False
 pause_after_s,has_contrast,-0.1608,0.3349,38,False
 n_words,has_accusation,0.1583,0.3358,39,False
-has_rhetorical_question,has_statistic,-0.1581,0.3364,39,False
 has_anaphora,has_punchline,-0.1581,0.3364,39,False
 has_anaphora,has_statistic,-0.1581,0.3364,39,False
+has_rhetorical_question,has_statistic,-0.1581,0.3364,39,False
 has_punchline,has_rhetorical_question,-0.1581,0.3364,39,False
 emotion_agreement,has_direct_address,0.1567,0.3408,39,False
 words_per_s,has_contrast,-0.1565,0.3413,39,False
@@ -177,8 +177,8 @@ peak_loudness_rel_db,end_pitch_rel_st,0.1482,0.3679,39,False
 has_list_of_three,has_personal_testimony,-0.1466,0.373,39,False
 pace_wps_last5s,has_direct_address,-0.1459,0.3755,39,False
 pace_wps_last5s,has_warning,-0.1453,0.3776,39,False
-has_rhetorical_question,has_warning,-0.1441,0.3813,39,False
 has_anaphora,has_warning,-0.1441,0.3813,39,False
+has_rhetorical_question,has_warning,-0.1441,0.3813,39,False
 n_words,emotion_agreement,0.1415,0.3904,39,False
 position,has_contrast,-0.1409,0.3923,39,False
 words_per_s,peak_loudness_rel_db,-0.1406,0.3932,39,False
@@ -189,11 +189,11 @@ has_contrast,has_puzzle_solution,-0.1365,0.4072,39,False
 duration_s,emotion_agreement,0.1358,0.4097,39,False
 pause_after_s,has_personal_testimony,0.1354,0.4177,38,False
 words_per_s,has_anaphora,-0.1352,0.4119,39,False
-position,has_rhetorical_question,-0.1352,0.412,39,False
 end_loudness_rel_db,has_anaphora,0.1352,0.412,39,False
+position,has_rhetorical_question,-0.1352,0.412,39,False
 n_words,device_count,0.135,0.4124,39,False
-has_list_of_three,has_punchline,-0.135,0.4125,39,False
 has_list_of_three,has_statistic,-0.135,0.4125,39,False
+has_list_of_three,has_punchline,-0.135,0.4125,39,False
 duration_s,device_count,0.1345,0.4142,39,False
 n_words,end_pitch_rel_st,0.1313,0.4257,39,False
 end_loudness_rel_db,has_list_of_three,-0.1282,0.4365,39,False
@@ -288,8 +288,8 @@ has_punchline,has_statistic,-0.0446,0.7873,39,False
 position,has_accusation,0.0444,0.7883,39,False
 peak_loudness_rel_db,has_contrast,-0.0444,0.7886,39,False
 end_loudness_rel_db,has_warning,-0.0442,0.7893,39,False
-n_words,has_anaphora,-0.0414,0.8024,39,False
 n_words,has_rhetorical_question,-0.0414,0.8024,39,False
+n_words,has_anaphora,-0.0414,0.8024,39,False
 end_loudness_rel_db,end_pitch_rel_st,-0.0403,0.8076,39,False
 has_contrast,has_statistic,0.0314,0.8496,39,False
 words_per_s,has_puzzle_solution,-0.031,0.8514,39,False

@@ -1,4 +1,4 @@
-"""Analysis charts: the plain, readable views behind the artworks.
+﻿"""Analysis charts: the plain, readable views behind the artworks.
 
 - how_dare_you : every repetition of a phrase, overlaid and aligned on its
                  first word, so delivery can be compared like for like
@@ -62,7 +62,7 @@ def how_dare_you(frames, words, scores, events, path, phrase="how dare you", bef
         phrase_end = words.end[i + n_tok - 1]
         app = events[events.label == "applause"]
         got = ((app.start >= phrase_end - 0.25) & (app.start <= phrase_end + 3)).any()
-        c = SERIES[k]
+        c = SERIES[k % len(SERIES)]
         lw = 2.6 if got else 1.6
         seg = f[(f.time >= t0 - before_s) & (f.time <= t0 + after_s)]
         x = seg.time - t0
@@ -70,23 +70,23 @@ def how_dare_you(frames, words, scores, events, path, phrase="how dare you", bef
         axes[1].plot(x, seg.pitch_s, color=c, lw=lw)
         sc = scores[(scores.time >= t0 - before_s) & (scores.time <= t0 + after_s)]
         axes[2].plot(sc.time - t0, sc.applause, color=c, lw=lw)
-        labels.append(f"#{k + 1} at {t0 // 60:.0f}:{t0 % 60:02.0f}" + ("  → applause" if got else ""))
+        labels.append(f"#{k + 1} at {t0 // 60:.0f}:{t0 % 60:02.0f}" + ("  â†’ applause" if got else ""))
         ends_rel.append(end_rel)
 
     _style(axes[0], "loudness (dB)")
     _style(axes[1], "pitch (Hz)")
     _style(axes[2], "applause\nprobability")
     axes[2].set_ylim(0, 1)
-    axes[2].set_xlabel(f"seconds from the start of “{phrase.capitalize()}”", color=INK_2, fontsize=9)
+    axes[2].set_xlabel(f"seconds from the start of â€œ{phrase.capitalize()}â€", color=INK_2, fontsize=9)
     axes[0].set_xlim(-before_s, after_s)
-    handles = [plt.Line2D([], [], color=SERIES[k], lw=2) for k in range(len(starts))]
+    handles = [plt.Line2D([], [], color=SERIES[k % len(SERIES)], lw=2) for k in range(len(starts))]
     for ax in axes:
         ax.axvspan(0, float(np.mean(ends_rel)), color=GRID, alpha=0.5, lw=0, zorder=0)
     axes[0].text(float(np.mean(ends_rel)) / 2, 1.01, "the phrase", transform=axes[0].get_xaxis_transform(),
                  ha="center", fontsize=8, color=INK_2)
     axes[0].legend(handles, labels, ncol=2, frameon=False,
                    loc="upper left", bbox_to_anchor=(0, 1.2), fontsize=8, labelcolor=INK_2)
-    fig.suptitle(f"The {len(starts)} times she says “{phrase.capitalize()}”", x=0.06, ha="left",
+    fig.suptitle(f"The {len(starts)} times she says â€œ{phrase.capitalize()}â€", x=0.06, ha="left",
                  color=INK, fontsize=13, y=0.97)
     fig.subplots_adjust(left=0.1, right=0.96, top=0.86, bottom=0.07)
     fig.savefig(path, facecolor=SURFACE)
@@ -145,3 +145,4 @@ def anatomy(frames, words, path, before_s=8.0, after_s=4.0):
     fig.subplots_adjust(left=0.1, right=0.96, top=0.84, bottom=0.09)
     fig.savefig(path, facecolor=SURFACE)
     plt.close(fig)
+

@@ -1,0 +1,28 @@
+{
+  "id": "meloni_2022_camera",
+  "speaker": "Giorgia Meloni",
+  "title": "Dichiarazioni programmatiche alla Camera dei Deputati",
+  "date": "2022-10-25",
+  "venue": "Camera dei Deputati, Palazzo Montecitorio, Roma",
+  "language": "it",
+  "audio_file": "audio.wav",
+  "source_url": "https://www.youtube.com/watch?v=j5Ag9H5iXt0",
+  "notes": "audio.wav is gitignored; recreate it with scripts/import_audio.py from the source video.",
+  "source": "Palazzo Chigi official upload: \"Camera dei Deputati, le dichiarazioni programmatiche del Governo\"",
+  "speaker_start_s": 0.0,
+  "aftermath": {
+    "window": [
+      "2022-09-20",
+      "2022-12-31"
+    ],
+    "wikipedia": [
+      "Giorgia_Meloni",
+      "Meloni_government"
+    ],
+    "gdelt_queries": [
+      "\"non disturbare chi vuole fare\" meloni",
+      "giorgia meloni fiducia camera"
+    ]
+  },
+  "tracked_phrase": "nazione"
+}

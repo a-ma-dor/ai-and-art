@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Donald J. Trump — Inaugural Address, 2017</title>
+  <style>
+    :root {
+      --bg: #07070b;
+      --panel: #0c0c12;
+      --panel-2: #12121a;
+      --border: rgba(233, 228, 216, 0.14);
+      --ink: #e9e4d8;
+      --ink-2: #8f8a80;
+      --gold: #f2c14e;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Georgia, "Times New Roman", serif;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .topbar {
+      padding: 16px 24px 8px;
+      background: var(--bg);
+      z-index: 4;
+    }
+
+    .title-block h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: normal;
+      letter-spacing: 0.01em;
+      color: var(--ink);
+    }
+
+    .title-block p {
+      margin: 3px 0 0;
+      font-size: 0.85rem;
+      color: var(--ink-2);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+
+    .hover-tooltip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 20;
+      max-width: 360px;
+      background: rgba(10, 10, 15, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(233, 228, 216, 0.16);
+      border-radius: 2px;
+      padding: 14px 18px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+      display: none;
+    }
+
+    .hover-tooltip .quote {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 0.96rem;
+      font-weight: normal;
+      line-height: 1.5;
+      letter-spacing: 0.01em;
+      margin: 0;
+      color: var(--ink);
+    }
+
+    .hover-tooltip .quote + .quote {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(233, 228, 216, 0.1);
+      color: rgba(233, 228, 216, 0.82);
+    }
+
+    .bottombar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 10px 24px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+      z-index: 4;
+    }
+
+    .legend-bar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.76rem;
+      color: var(--ink-2);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .emotion-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.76rem;
+      color: var(--ink-2);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .emotion-control select {
+      background: var(--panel-2);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="title-block">
+      <h1 id="speechTitle">Donald J. Trump</h1>
+      <p id="speechSubtitle">Inaugural Address, 2017</p>
+    </div>
+  </header>
+
+  <main class="canvas-wrap">
+    <canvas id="portraitCanvas"></canvas>
+  </main>
+
+  <footer class="bottombar">
+    <div class="legend-bar" id="legendBar"></div>
+    <label class="emotion-control">
+      <span>Emotion</span>
+      <select id="emotionFilter">
+        <option value="ALL">All</option>
+      </select>
+    </label>
+  </footer>
+
+  <div class="hover-tooltip" id="hoverTooltip"></div>
+
+  <script>
+    const SPEECH_ID = "trump_2017_inauguration";
+    const BG = "#07070b";
+    const GOLD = "#f2c14e";
+    const DEFAULT_MIN_SIM = 0.45;
+
+    const EMOTION = {
+      ANGER: "#ff5b3d",
+      DEFIANCE: "#ff9d3a",
+      RESOLVE: "#e9d36b",
+      FEAR: "#5db7e3",
+      GRIEF: "#8c7ff0",
+      DISBELIEF: "#d08ee0",
+      IRONY: "#d9b48a",
+      HOPE: "#78e39a",
+      NEUTRAL: "#a9a59a"
+    };
+
+    const state = {
+      sentences: [],
+      sentenceMap: new Map(),
+      groups: [],
+      events: [],
+      edges: [],
+      hoveredSegId: null,
+      hoveredEdge: null,
+      pointerX: 0,
+      pointerY: 0,
+      emotionFilter: "ALL",
+      minSim: DEFAULT_MIN_SIM,
+      hitStrokes: [],
+      hitEdges: [],
+      spiral: null,
+      t0: 0,
+      t1: 1
+    };
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let cell = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            cell += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            cell += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ",") {
+            row.push(cell);
+            cell = "";
+          } else if (ch === "\n" || (ch === "\r" && next === "\n")) {
+            if (ch === "\r") i++;
+            row.push(cell);
+            if (row.some(v => v.trim() !== "")) rows.push(row);
+            row = [];
+            cell = "";
+          } else {
+            cell += ch;
+          }
+        }
+      }
+      if (cell.length > 0 || row.length > 0) {
+        row.push(cell);
+        if (row.some(v => v.trim() !== "")) rows.push(row);
+      }
+      if (!rows.length) return [];
+      const headers = rows[0].map(h => h.trim());
+      return rows.slice(1).map(r => {
+        const obj = {};
+        headers.forEach((h, idx) => { obj[h] = (r[idx] ?? "").trim(); });
+        return obj;
+      });
+    }
+
+    function hexToRgb(hex) {
+      const clean = (hex || EMOTION.NEUTRAL).replace("#", "");
+      const num = parseInt(clean, 16);
+      if (!Number.isFinite(num)) return [169, 165, 154];
+      return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+    }
+
+    function rgba(hexOrRgb, alpha) {
+      const [r, g, b] = Array.isArray(hexOrRgb) ? hexOrRgb : hexToRgb(hexOrRgb);
+      return `rgba(${r}, ${g}, ${b}, ${Math.max(0, Math.min(1, alpha))})`;
+    }
+
+    function mixRgb(hexA, hexB, t) {
+      const [r1, g1, b1] = hexToRgb(hexA);
+      const [r2, g2, b2] = hexToRgb(hexB);
+      return [
+        Math.round(r1 + (r2 - r1) * t),
+        Math.round(g1 + (g2 - g1) * t),
+        Math.round(b1 + (b2 - b1) * t)
+      ];
+    }
+
+    function pickField(obj, names, fallback = undefined) {
+      for (const n of names) {
+        if (obj[n] !== undefined && obj[n] !== "") return obj[n];
+      }
+      return fallback;
+    }
+
+    class Spiral {
+      constructor(t0, t1, turns, r0 = 0.22, r1 = 1.0) {
+        this.t0 = t0;
+        this.t1 = t1;
+        this.turns = turns;
+        this.r0 = r0;
+        this.r1 = r1;
+      }
+      u(t) {
+        const span = Math.max(this.t1 - this.t0, 1e-6);
+        return Math.max(0, Math.min(1, (t - this.t0) / span));
+      }
+      point(t, offset = 0) {
+        const u = this.u(t);
+        const theta = Math.PI / 2 - 2 * Math.PI * this.turns * u;
+        const r = this.r0 + (this.r1 - this.r0) * u + offset;
+        return [Math.cos(theta) * r, Math.sin(theta) * r];
+      }
+      get ringGap() {
+        return (this.r1 - this.r0) / Math.max(this.turns, 1e-6);
+      }
+    }
+
+    function ingestData({ sentences, groups, events, edges }) {
+      state.sentences = sentences.map((s, idx) => ({
+        ...s,
+        seg_id: Number(pickField(s, ["seg_id", "sentence_id", "id"], idx + 1)),
+        start: Number(pickField(s, ["start", "start_s", "t_start"], 0)),
+        end: Number(pickField(s, ["end", "end_s", "t_end"], 0)),
+        emotion: String(pickField(s, ["emotion", "label"], "NEUTRAL")).toUpperCase()
+      }));
+
+      state.sentenceMap.clear();
+      state.sentences.forEach(s => state.sentenceMap.set(s.seg_id, s));
+
+      state.groups = groups.map((g, idx) => ({
+        ...g,
+        group: Number(pickField(g, ["group", "group_id", "id"], idx + 1)),
+        start: Number(pickField(g, ["start", "start_s"], 0)),
+        end: Number(pickField(g, ["end", "end_s"], 0)),
+        duration_s: Number(pickField(g, ["duration_s", "duration"], 0)),
+        mean_loudness_rel_db: Number(pickField(g, ["mean_loudness_rel_db", "loudness_db", "mean_loudness"], 0)),
+        mean_pitch_rel_st: Number(pickField(g, ["mean_pitch_rel_st", "pitch_st", "mean_pitch"], 0)),
+        gesture: Number(pickField(g, ["gesture", "gesture_id"], 0)),
+        segIds: String(pickField(g, ["seg_ids", "sentence_ids", "seg_id"], ""))
+          .split(/[;,\s]+/)
+          .map(x => Number(x))
+          .filter(n => Number.isFinite(n) && n > 0)
+      }));
+
+      state.events = events.map(ev => ({
+        ...ev,
+        label: String(pickField(ev, ["label", "type", "event"], "")).toLowerCase(),
+        start: Number(pickField(ev, ["start", "start_s"], 0)),
+        end: Number(pickField(ev, ["end", "end_s"], 0)),
+        duration: Number(pickField(ev, ["duration", "duration_s"], 0)),
+        peak: Number(pickField(ev, ["peak", "intensity"], 0.5))
+      }));
+
+      state.edges = edges
+        .map(e => {
+          const a = Number(pickField(e, ["seg_a", "sent_a", "source", "from", "id_a", "idx_a"], NaN));
+          const b = Number(pickField(e, ["seg_b", "sent_b", "target", "to", "id_b", "idx_b"], NaN));
+          const sa = state.sentenceMap.get(a);
+          const sb = state.sentenceMap.get(b);
+          const gapRaw = Number(pickField(e, ["time_gap_s", "gap_s", "dt", "delta_s"], NaN));
+          const gap = Number.isFinite(gapRaw)
+            ? gapRaw
+            : (sa && sb ? Math.abs(((sa.start + sa.end) / 2) - ((sb.start + sb.end) / 2)) : 30);
+          const simRaw = Number(pickField(e, ["similarity", "sim", "weight", "score"], 0.65));
+          return {
+            ...e,
+            seg_a: a,
+            seg_b: b,
+            similarity: Number.isFinite(simRaw) ? simRaw : 0.65,
+            time_gap_s: gap
+          };
+        })
+        .filter(e =>
+          Number.isFinite(e.seg_a) &&
+          Number.isFinite(e.seg_b) &&
+          e.seg_a !== e.seg_b &&
+          e.time_gap_s > 20
+        );
+
+      const minStart = Math.min(
+        ...state.sentences.map(s => s.start).filter(Number.isFinite),
+        ...state.groups.map(g => g.start).filter(Number.isFinite),
+        0
+      );
+      const maxEnd = Math.max(
+        ...state.sentences.map(s => s.end).filter(Number.isFinite),
+        ...state.groups.map(g => g.end).filter(Number.isFinite),
+        ...state.events.filter(ev => ev.label === "applause").map(ev => ev.end).filter(Number.isFinite),
+        minStart + 60
+      );
+
+      state.t0 = minStart;
+      state.t1 = maxEnd;
+      const minutes = (maxEnd - minStart) / 60;
+      state.spiral = new Spiral(minStart, maxEnd, 1.25 * Math.sqrt(Math.max(minutes, 0.25)));
+
+      populateEmotionFilter();
+      renderLegend();
+      draw();
+    }
+
+    function populateEmotionFilter() {
+      const select = document.getElementById("emotionFilter");
+      const present = Array.from(new Set(state.sentences.map(s => s.emotion)));
+      select.innerHTML = `<option value="ALL">All</option>` +
+        present.map(em => `<option value="${em}">${em.toLowerCase()}</option>`).join("");
+      select.value = state.emotionFilter;
+    }
+
+    function renderLegend() {
+      const bar = document.getElementById("legendBar");
+      const present = Array.from(new Set(state.sentences.map(s => s.emotion)));
+      const emoHtml = present.map(em =>
+        `<span class="legend-item"><span class="dot" style="background:${EMOTION[em] || EMOTION.NEUTRAL}"></span>${em.toLowerCase()}</span>`
+      ).join("");
+      bar.innerHTML = emoHtml +
+        `<span class="legend-item"><span class="dot" style="background:${GOLD}"></span>applause</span>`;
+    }
+
+    function gestureCurve(g, nPts = 32) {
+      const ts = [];
+      const offsets = [];
+      const gap = state.spiral.ringGap;
+      const amp = gap * 0.055;
+      const basePitch = g.mean_pitch_rel_st || 0;
+      const shapeMap = {
+        0: x => 0,
+        1: x => (x - 0.5) * 4.5,
+        2: x => (0.5 - x) * 4.5,
+        3: x => Math.sin(Math.PI * x) * 4.0,
+        4: x => -Math.sin(Math.PI * x) * 4.0
+      };
+      const fn = shapeMap[g.gesture] || (x => 0);
+
+      for (let i = 0; i < nPts; i++) {
+        const u = i / (nPts - 1);
+        const t = g.start + (g.end - g.start) * u;
+        const pitchSt = Math.max(-9, Math.min(9, basePitch + fn(u)));
+        ts.push(t);
+        offsets.push(pitchSt * amp);
+      }
+      return { ts, offsets };
+    }
+
+    function sentenceMid(segId) {
+      const s = state.sentenceMap.get(segId);
+      if (!s) return null;
+      return (s.start + s.end) / 2;
+    }
+
+    function draw() {
+      const canvas = document.getElementById("portraitCanvas");
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+
+      const ctx = canvas.getContext("2d");
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.fillStyle = BG;
+      ctx.fillRect(0, 0, rect.width, rect.height);
+
+      if (!state.spiral) {
+        ctx.restore();
+        return;
+      }
+
+      const size = Math.min(rect.width, rect.height);
+      const cx = rect.width / 2;
+      const cy = rect.height / 2;
+      const lim = 1.12;
+      const scale = (size * 0.5) / lim;
+      const toScreen = (x, y) => [cx + x * scale, cy - y * scale];
+
+      const highlightActive = state.hoveredSegId !== null || state.hoveredEdge !== null;
+      const focusSeg = state.hoveredSegId;
+      const focusEdge = state.hoveredEdge;
+
+      const connectedSegs = new Set();
+      if (focusSeg !== null) {
+        connectedSegs.add(focusSeg);
+        state.edges.forEach(e => {
+          if (e.similarity >= state.minSim) {
+            if (e.seg_a === focusSeg) connectedSegs.add(e.seg_b);
+            if (e.seg_b === focusSeg) connectedSegs.add(e.seg_a);
+          }
+        });
+      }
+      if (focusEdge) {
+        connectedSegs.add(focusEdge.seg_a);
+        connectedSegs.add(focusEdge.seg_b);
+      }
+
+      state.hitEdges = [];
+      state.hitStrokes = [];
+
+      // 1. Echo lines (curved inward threads between echoing sentences)
+      const visibleEdges = state.edges.filter(e => e.similarity >= state.minSim);
+      const density = Math.pow(Math.min(1, 45 / Math.max(visibleEdges.length, 1)), 0.45);
+
+      for (const e of visibleEdges) {
+        const ma = sentenceMid(e.seg_a);
+        const mb = sentenceMid(e.seg_b);
+        if (ma === null || mb === null) continue;
+
+        const [xa, ya] = state.spiral.point(ma);
+        const [xb, yb] = state.spiral.point(mb);
+        const k = 0.25 + 0.5 * Math.min(1, Math.abs(mb - ma) / Math.max(state.t1 - state.t0, 1));
+        const mx = ((xa + xb) / 2) * (1 - k);
+        const my = ((ya + yb) / 2) * (1 - k);
+
+        const sa = state.sentenceMap.get(e.seg_a);
+        const sb = state.sentenceMap.get(e.seg_b);
+        const ca = EMOTION[sa?.emotion] || EMOTION.NEUTRAL;
+        const cb = EMOTION[sb?.emotion] || EMOTION.NEUTRAL;
+        const strength = Math.max(0.1, Math.min(1, (e.similarity - DEFAULT_MIN_SIM) / 0.45));
+
+        const isConnected =
+          focusEdge === e ||
+          (focusSeg !== null && (e.seg_a === focusSeg || e.seg_b === focusSeg));
+
+        const steps = 48;
+        const pts = [];
+        for (let i = 0; i <= steps; i++) {
+          const tt = i / steps;
+          const px = (1 - tt) ** 2 * xa + 2 * (1 - tt) * tt * mx + tt ** 2 * xb;
+          const py = (1 - tt) ** 2 * ya + 2 * (1 - tt) * tt * my + tt ** 2 * yb;
+          pts.push(toScreen(px, py));
+        }
+
+        const baseAlpha = (0.45 + 0.45 * strength) * density;
+        const alpha = highlightActive
+          ? (isConnected ? Math.min(1, baseAlpha + 0.52) : 0.07)
+          : baseAlpha;
+        const lw = ((0.85 + 1.25 * strength) + (isConnected ? 1.9 : 0)) * (scale / 450);
+
+        for (let i = 0; i < pts.length - 1; i++) {
+          const rgb = mixRgb(ca, cb, i / (pts.length - 1));
+          ctx.beginPath();
+          ctx.moveTo(pts[i][0], pts[i][1]);
+          ctx.lineTo(pts[i + 1][0], pts[i + 1][1]);
+          ctx.strokeStyle = rgba(rgb, alpha);
+          ctx.lineWidth = Math.max(0.9, lw);
+          ctx.lineCap = "round";
+          ctx.stroke();
+        }
+
+        state.hitEdges.push({ edge: e, pts });
+      }
+
+      // 2. Applause halos
+      for (const ev of state.events) {
+        if (ev.label !== "applause" || ev.end <= state.t0) continue;
+        const startT = Math.max(ev.start, state.t0);
+        const endT = Math.min(ev.end, state.t1);
+        const steps = 36;
+        const screenPts = [];
+        for (let i = 0; i <= steps; i++) {
+          const t = startT + ((endT - startT) * i) / steps;
+          const [x, y] = state.spiral.point(t);
+          screenPts.push(toScreen(x, y));
+        }
+
+        const passes = [
+          [32, 0.05],
+          [20, 0.09],
+          [10, 0.15]
+        ];
+        for (const [lw, a] of passes) {
+          ctx.beginPath();
+          screenPts.forEach(([sx, sy], idx) => idx === 0 ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy));
+          ctx.strokeStyle = rgba(GOLD, a);
+          ctx.lineWidth = lw * (0.65 + 0.35 * ev.peak) * (scale / 450);
+          ctx.lineCap = "round";
+          ctx.stroke();
+        }
+
+        ctx.beginPath();
+        screenPts.forEach(([sx, sy], idx) => idx === 0 ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy));
+        ctx.strokeStyle = rgba(GOLD, 0.92);
+        ctx.lineWidth = 2.0 * (scale / 450);
+        ctx.lineCap = "round";
+        ctx.stroke();
+      }
+
+      // 3. Breath group strokes along the spiral (chunkier organic strokes)
+      for (const g of state.groups) {
+        if (g.end <= g.start) continue;
+        const primarySegId = g.segIds[0] ?? null;
+        const sent = primarySegId ? state.sentenceMap.get(primarySegId) : null;
+        const emo = sent?.emotion || "NEUTRAL";
+
+        if (state.emotionFilter !== "ALL" && emo !== state.emotionFilter) continue;
+
+        const { ts, offsets } = gestureCurve(g, 32);
+        const screenPts = ts.map((t, idx) => {
+          const [x, y] = state.spiral.point(t, offsets[idx]);
+          return toScreen(x, y);
+        });
+
+        const loud = Math.max(0.08, Math.min(1, (g.mean_loudness_rel_db + 18) / 24));
+        const isDirect = primarySegId !== null && (
+          primarySegId === focusSeg ||
+          (focusEdge && (primarySegId === focusEdge.seg_a || primarySegId === focusEdge.seg_b))
+        );
+        const isLinked = primarySegId !== null && connectedSegs.has(primarySegId);
+        const dimmed = highlightActive && !isLinked;
+
+        for (let i = 0; i < screenPts.length - 1; i++) {
+          const taper = Math.pow(Math.sin((Math.PI * (i + 0.5)) / (screenPts.length - 1)), 0.28);
+          const width = (1.1 + 5.2 * loud * taper + (isDirect ? 2.6 : (isLinked ? 1.2 : 0))) * (scale / 450);
+          const col = EMOTION[emo] || EMOTION.NEUTRAL;
+
+          ctx.beginPath();
+          ctx.moveTo(screenPts[i][0], screenPts[i][1]);
+          ctx.lineTo(screenPts[i + 1][0], screenPts[i + 1][1]);
+          ctx.strokeStyle = rgba(col, dimmed ? 0.14 : 0.97);
+          ctx.lineWidth = Math.max(1.8, width);
+          ctx.lineCap = "round";
+          ctx.stroke();
+        }
+
+        if (primarySegId !== null) {
+          state.hitStrokes.push({
+            segId: primarySegId,
+            group: g,
+            pts: screenPts
+          });
+        }
+      }
+
+      ctx.restore();
+    }
+
+    function distToSegment(px, py, x1, y1, x2, y2) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const lenSq = dx * dx + dy * dy;
+      if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+      const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+      return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+    }
+
+    function findHit(px, py) {
+      for (const s of state.hitStrokes) {
+        for (let i = 0; i < s.pts.length - 1; i++) {
+          const d = distToSegment(px, py, s.pts[i][0], s.pts[i][1], s.pts[i + 1][0], s.pts[i + 1][1]);
+          if (d < 8) return { type: "stroke", segId: s.segId };
+        }
+      }
+      for (const h of state.hitEdges) {
+        for (let i = 0; i < h.pts.length - 1; i++) {
+          const d = distToSegment(px, py, h.pts[i][0], h.pts[i][1], h.pts[i + 1][0], h.pts[i + 1][1]);
+          if (d < 5) return { type: "edge", edge: h.edge };
+        }
+      }
+      return null;
+    }
+
+    function updateTooltip() {
+      const tip = document.getElementById("hoverTooltip");
+
+      if (state.hoveredEdge) {
+        const e = state.hoveredEdge;
+        const sa = state.sentenceMap.get(e.seg_a);
+        const sb = state.sentenceMap.get(e.seg_b);
+        const textA = (sa?.text || e.text_a || "").trim();
+        const textB = (sb?.text || e.text_b || "").trim();
+        if (!textA && !textB) {
+          tip.style.display = "none";
+          return;
+        }
+        tip.innerHTML = [
+          textA ? `<p class="quote">“${textA}”</p>` : "",
+          textB ? `<p class="quote">“${textB}”</p>` : ""
+        ].join("");
+      } else if (state.hoveredSegId !== null) {
+        const s = state.sentenceMap.get(state.hoveredSegId);
+        const text = (s?.text || "").trim();
+        if (!text) {
+          tip.style.display = "none";
+          return;
+        }
+        tip.innerHTML = `<p class="quote">“${text}”</p>`;
+      } else {
+        tip.style.display = "none";
+        return;
+      }
+
+      tip.style.display = "block";
+      const pad = 18;
+      const tRect = tip.getBoundingClientRect();
+      let left = state.pointerX + pad;
+      let top = state.pointerY + pad;
+      if (left + tRect.width > window.innerWidth - 12) {
+        left = Math.max(12, state.pointerX - tRect.width - pad);
+      }
+      if (top + tRect.height > window.innerHeight - 12) {
+        top = Math.max(12, state.pointerY - tRect.height - pad);
+      }
+      tip.style.left = `${left}px`;
+      tip.style.top = `${top}px`;
+    }
+
+    async function fetchFirstAvailable(candidates) {
+      for (const url of candidates) {
+        try {
+          const res = await fetch(url);
+          if (res.ok) {
+            const text = await res.text();
+            return { url, rows: parseCSV(text) };
+          }
+        } catch {
+          // try next path
+        }
+      }
+      return null;
+    }
+
+    async function tryAutoLoad() {
+      const roots = ["../output", "./output", "../../output", "../out", "./out"];
+      const speeches = [SPEECH_ID, "trump_2017", "inaugural_2017"];
+
+      const sentencePaths = [];
+      const groupPaths = [];
+      const eventPaths = [];
+      const edgePaths = [];
+
+      for (const r of roots) {
+        for (const sp of speeches) {
+          sentencePaths.push(`${r}/${sp}/sentences.csv`, `${r}/${sp}/structure/sentences.csv`);
+          groupPaths.push(`${r}/${sp}/structure/breath_groups.csv`, `${r}/${sp}/breath_groups.csv`);
+          eventPaths.push(`${r}/${sp}/reaction_events.csv`, `${r}/${sp}/structure/reaction_events.csv`);
+          edgePaths.push(
+            `${r}/${sp}/structure/echo_edges.csv`,
+            `${r}/${sp}/echo_edges.csv`,
+            `${r}/compare/structure/echo_edges.csv`,
+            `${r}/compare/echo_edges.csv`,
+            `${r}/structure/echo_edges.csv`,
+            `${r}/echo_edges.csv`
+          );
+        }
+      }
+
+      const [sRes, gRes, evRes, edRes] = await Promise.all([
+        fetchFirstAvailable(sentencePaths),
+        fetchFirstAvailable(groupPaths),
+        fetchFirstAvailable(eventPaths),
+        fetchFirstAvailable(edgePaths)
+      ]);
+
+      if (sRes && gRes) {
+        ingestData({
+          sentences: sRes.rows,
+          groups: gRes.rows,
+          events: evRes ? evRes.rows : [],
+          edges: edRes ? edRes.rows : []
+        });
+      }
+    }
+
+    const canvas = document.getElementById("portraitCanvas");
+    canvas.addEventListener("mousemove", e => {
+      const rect = canvas.getBoundingClientRect();
+      state.pointerX = e.clientX;
+      state.pointerY = e.clientY;
+      const hit = findHit(e.clientX - rect.left, e.clientY - rect.top);
+      state.hoveredSegId = hit?.type === "stroke" ? hit.segId : null;
+      state.hoveredEdge = hit?.type === "edge" ? hit.edge : null;
+      canvas.style.cursor = hit ? "pointer" : "crosshair";
+      updateTooltip();
+      draw();
+    });
+
+    canvas.addEventListener("mouseleave", () => {
+      state.hoveredSegId = null;
+      state.hoveredEdge = null;
+      updateTooltip();
+      draw();
+    });
+
+    document.getElementById("emotionFilter").addEventListener("change", e => {
+      state.emotionFilter = e.target.value;
+      draw();
+    });
+
+    window.addEventListener("resize", draw);
+    tryAutoLoad();
+  </script>
+</body>
+</html>
