@@ -2,14 +2,15 @@
 
 Usage:
     uv run python scripts/draw.py thunberg_2019_un
+    uv run python scripts/draw.py thunberg_2019_un --first-3m
 
 Needs build_timeline.py to have run. Writes to output/<id>/art/.
 First run downloads a small sentence-embedding model (~90 MB).
 meta.json `tracked_phrase` sets the repeated phrase to follow (skipped if null).
 """
 
+import argparse
 import json
-import sys
 from pathlib import Path
 
 import pandas as pd
@@ -19,7 +20,7 @@ from speechart.art import bodies, breath_scroll, charts, fingerprint, landscape,
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def main(speech_id: str) -> None:
+def main(speech_id: str, max_duration: float | None = None) -> None:
     import certifi, os
     os.environ.setdefault("SSL_CERT_FILE", certifi.where())  # model download on python.org macOS builds
 
@@ -34,8 +35,11 @@ def main(speech_id: str) -> None:
     events = events[events.end > meta.get("speaker_start_s", 0)]
     grid = pd.read_csv(out / "timeline_100ms.csv")
 
-    breath_scroll.render(frames, words, events, art / "breath_scroll.png", art / "breath_scroll_preview.png")
-    print("wrote art/breath_scroll.png, art/breath_scroll_preview.png")
+    suffix = f"_{int(max_duration)}s" if max_duration is not None else ""
+    long_path = art / f"breath_scroll{suffix}.png"
+    preview_path = art / f"breath_scroll_preview{suffix}.png"
+    breath_scroll.render(frames, words, events, long_path, preview_path, max_duration=max_duration)
+    print(f"wrote art/{long_path.name}, art/{preview_path.name}")
 
     fingerprint.render(grid, words, art / "speech_fingerprint.png",
                        title=f"{meta['speaker']}, {meta['title']} ({meta['date'][:4]})")
@@ -46,10 +50,11 @@ def main(speech_id: str) -> None:
     scores = pd.read_csv(out / "reaction_scores.csv")
     if phrase and charts.find_phrase(words, phrase):
         charts.how_dare_you(frames, words, scores, events, art / "phrase_repetitions.png", phrase=phrase)
+        print("wrote art/phrase_repetitions.png, art/anatomy_of_applause.png")
     else:
         print(f"no tracked phrase found ({phrase!r}): skipping phrase_repetitions.png")
+        print("wrote art/anatomy_of_applause.png")
     charts.anatomy(frames, words, art / "anatomy_of_applause.png")
-    print("wrote art/phrase_repetitions.png, art/anatomy_of_applause.png")
 
     landscape.render(grid, words, events, art / "applause_landscape.png", art / "applause_landscape_depth.png",
                      title=f"Applause Landscape: {name}")
@@ -77,4 +82,11 @@ def main(speech_id: str) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "thunberg_2019_un")
+    parser = argparse.ArgumentParser(description="Render the artwork sketches for one speech.")
+    parser.add_argument("speech_id", nargs="?", default="thunberg_2019_un", help="Speech ID to render")
+    parser.add_argument("--first-3m", action="store_true", help="Limit breath_scroll to the first 3 minutes (180 s)")
+    parser.add_argument("--max-seconds", type=float, default=None, help="Limit breath_scroll to the first N seconds")
+    args = parser.parse_args()
+
+    limit = 180.0 if args.first_3m else args.max_seconds
+    main(args.speech_id, max_duration=limit)

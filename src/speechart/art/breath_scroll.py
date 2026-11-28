@@ -91,8 +91,21 @@ def draw_scroll(ax, frames: pd.DataFrame, words: pd.DataFrame, events: pd.DataFr
                     va="center", ha="left", zorder=4)
 
 
-def render(frames, words, events, path_long, path_preview, rows: int = 4) -> None:
-    t0, t1 = words.start.min() - 1, events.end.max() if len(events) else words.end.max() + 1
+def render(
+    frames,
+    words,
+    events,
+    path_long,
+    path_preview,
+    rows: int = 4,
+    max_duration: float | None = None,
+) -> None:
+    t0 = words.start.min() - 1
+    t1 = events.end.max() if len(events) else words.end.max() + 1
+
+    if max_duration is not None:
+        t1 = min(t1, t0 + max_duration) if max_duration <= 0 else t0 + max_duration
+
     # long scroll: ~20 px per second of speech, short and wide
     fig = plt.figure(figsize=((t1 - t0) * 0.6, 3.2), dpi=120, facecolor=PAPER)
     ax = fig.add_axes([0, 0, 1, 1])
