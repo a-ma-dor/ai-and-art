@@ -11,7 +11,7 @@ from matplotlib.path import Path as MplPath
 
 # Deep obsidian night canvas and typography
 BG_COLOR = "#070709"
-INK_COLOR = "#EAE6DF"
+INK_COLOR = "#FFFFFF"
 MUTED_INK = "#9A948A"
 ECHO_THREAD_COLOR = "#9E9990"
 
@@ -434,30 +434,30 @@ def draw_broken_bloom(
     x_spread: float = 1.45,
     target_y_span: float | None = 5.0,
     seed: int = 42,
-    title_fontsize: float = 9.8,
+    title_fontsize: float = 11.0,
     petal_anchors_out: list[dict] | None = None,
 ) -> float:
     """
     Draw a deconstructed flower cascade for a single speech:
-    - Petals are stacked top-to-bottom in descending order of size (largest at top, smallest at bottom).
-    - Horizontal X position encodes mean temporal position (left = opening, right = closing).
-    - Petal orientation angle (theta0) is driven by the mean relative pitch in that group/rhetorical figure.
-    - When `target_y_span` is set and there are >= 2 petals, the vertical distance between
+- Petals are stacked top-to-bottom in descending order of size (largest at top, smallest at bottom).
+- Horizontal X position encodes mean temporal position (left = opening, right = closing).
+- Petal orientation angle (theta0) is driven by the mean relative pitch in that group/rhetorical figure.
+- When `target_y_span` is set and there are >= 2 petals, the vertical distance between
       the first and last petal center is normalized to `target_y_span` across all speeches.
-    - Petal color shading is uniform and data-independent.
+- Petal color shading is uniform and data-independent.
     Returns the bottom-most Y coordinate reached by the cascade.
     """
     rng = np.random.default_rng(seed)
 
     ax.text(
         col_x,
-        y_top,
+        y_top + 0.12,
         title,
         ha="center",
         va="bottom",
         fontsize=title_fontsize,
         fontfamily="serif",
-        color=MUTED_INK,
+        color=INK_COLOR,
         linespacing=1.22,
         zorder=50,
     )
@@ -731,7 +731,7 @@ def add_shared_legend(
         va="bottom",
         fontsize=caption_fontsize,
         fontfamily="serif",
-        color=MUTED_INK,
+        color=INK_COLOR,
     )
     handles = [
         plt.Line2D([0], [0], marker="o", color="none", markerfacecolor=col, markersize=7.5, label=lbl)
@@ -746,7 +746,7 @@ def add_shared_legend(
         handletextpad=0.30,
         columnspacing=1.35,
         prop={"family": "serif", "size": legend_fontsize},
-        labelcolor=MUTED_INK,
+        labelcolor=INK_COLOR,
     )
 
 
@@ -844,7 +844,7 @@ def main():
         ax.set_aspect("equal")
         ax.axis("off")
 
-        fig.text(0.05, 0.955, "Emotional Bloom", fontsize=14.0, fontfamily="serif", color=INK_COLOR)
+        fig.text(0.05, 0.96, "Emotional Bloom", fontsize=18.0, fontfamily="serif", color=INK_COLOR, va="top")
         y_bot = draw_broken_bloom(
             ax=ax,
             col_x=0.0,
@@ -855,11 +855,11 @@ def main():
             x_spread=1.45,
             target_y_span=args.y_span,
             seed=seed,
-            title_fontsize=10.4,
+            title_fontsize=11.5,
         )
 
         ax.set_xlim(-2.15, 2.15)
-        ax.set_ylim(y_bot - 0.14, 0.42)
+        ax.set_ylim(y_bot - 0.14, 0.58)
         add_shared_legend(
             fig,
             args.group_by,
@@ -887,15 +887,15 @@ def main():
 
     fig.text(
         0.025,
-        1.0 - 0.38 / fig_h,
+        1.0 - 0.34 / fig_h,
         "Emotional Bloom",
-        fontsize=16.0,
+        fontsize=22.0,
         fontfamily="serif",
         color=INK_COLOR,
         va="top",
     )
 
-    ax = fig.add_axes([0.02, 0.96 / fig_h, 0.96, 1.0 - 1.52 / fig_h])
+    ax = fig.add_axes([0.02, 0.96 / fig_h, 0.96, 1.0 - 1.58 / fig_h])
     ax.set_facecolor(BG_COLOR)
     ax.set_aspect("equal")
     ax.axis("off")
@@ -920,7 +920,7 @@ def main():
                 x_spread=intra_x_spread,
                 target_y_span=args.y_span,
                 seed=seed,
-                title_fontsize=9.8,
+                title_fontsize=11.0,
                 petal_anchors_out=all_anchors,
             )
             row_bottoms.append(y_bot)
@@ -939,7 +939,7 @@ def main():
 
     x_half_span = (cols * col_spacing) / 2.0 + 0.32
     ax.set_xlim(-x_half_span, x_half_span)
-    ax.set_ylim(global_min_y - 0.08, 0.42)
+    ax.set_ylim(global_min_y - 0.08, 0.58)
 
     add_shared_legend(
         fig,

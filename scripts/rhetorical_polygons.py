@@ -298,7 +298,6 @@ def _device_stats(
     return rates, meta
 
 
-
 def plot_rhetorical_overlay(
     ids: list[str],
     out_path: Path,
@@ -327,11 +326,11 @@ def plot_rhetorical_overlay(
         rmax = max_val
 
     n_speeches = len(table)
-    ncols = min(3, max(1, n_speeches))
+    ncols = 2
     nrows = int(np.ceil(n_speeches / ncols))
 
-    fig_w = 5.4 * ncols
-    fig_h = 5.2 * nrows + 1.55
+    fig_w = 6.7 * ncols
+    fig_h = 5.8 * nrows + 1.65
     fig, axes = plt.subplots(nrows, ncols, figsize=(fig_w, fig_h), dpi=180, facecolor=BG)
     axes_flat = np.atleast_1d(axes).ravel()
 
@@ -349,17 +348,17 @@ def plot_rhetorical_overlay(
             rn = r / rmax
             ax.plot(rn * np.sin(theta_circle), rn * np.cos(theta_circle), color=INK, lw=0.5, alpha=0.11, zorder=1)
             if r in (ring_steps[0], ring_steps[-1]):
-                ax.text(0.025, rn + 0.015, f"{r:.0%}", color=INK_2, fontsize=6.5, family="serif", alpha=0.70, zorder=2)
+                ax.text(0.025, rn + 0.015, f"{r:.0%}", color=INK_2, fontsize=7.2, family="serif", alpha=0.70, zorder=2)
 
         for ang, lbl in zip(angles, labels):
             sx, sy = np.sin(ang), np.cos(ang)
             ax.plot([0, sx], [0, sy], color=INK, lw=0.55, alpha=0.14, zorder=1)
             ax.scatter([sx], [sy], s=7, color=INK, alpha=0.24, linewidths=0, zorder=2)
 
-            lx, ly = 1.09 * sx, 1.09 * sy
+            lx, ly = 1.13 * sx, 1.13 * sy
             ha = "center" if abs(sx) < 0.12 else ("left" if sx > 0 else "right")
             va = "center" if abs(sy) < 0.12 else ("bottom" if sy > 0 else "top")
-            ax.text(lx, ly, lbl, color=INK, fontsize=7.6, family="serif", ha=ha, va=va, alpha=0.88, zorder=8)
+            ax.text(lx, ly, lbl, color=INK, fontsize=11, family="serif", ha=ha, va=va, alpha=0.88, zorder=8)
 
         ax.scatter([0], [0], s=10, color=INK, alpha=0.32, linewidths=0, zorder=2)
 
@@ -407,7 +406,7 @@ def plot_rhetorical_overlay(
                 for w_idx in range(1, n_waves + 1):
                     t_out = w_idx / n_waves
                     # Progressive radial expansion along each active spoke proportional to relative applause
-                    radial_push = (0.24 * t_out) * (rel_hits ** 0.72)
+                    radial_push = (0.31 * t_out) * (rel_hits ** 0.72)
                     wave_pts = active_pts + radial_push[:, None] * np.column_stack([np.sin(active_angles), np.cos(active_angles)])
                     wave_segs, _ = _closed_spline_segments(wave_pts, uniform_flags, samples_per_seg=64, tension=0.40)
 
@@ -428,8 +427,8 @@ def plot_rhetorical_overlay(
                         c_end = _lerp_color(EMOTION_COLORS.get(em_end, EMOTION_COLORS["neutral"]), speaker_color, t_out)
 
                         edge_alpha = attenuation * (0.36 + 0.64 * edge_strength)
-                        _draw_gradient_segment(ax, w_seg, c_start, speaker_color, c_end, lw=5.2 * thin_factor, alpha=0.13 * edge_alpha, zorder=4)
-                        _draw_gradient_segment(ax, w_seg, c_start, speaker_color, c_end, lw=1.35 * thin_factor, alpha=0.82 * edge_alpha, zorder=5)
+                        _draw_gradient_segment(ax, w_seg, c_start, speaker_color, c_end, lw=6.5 * thin_factor, alpha=0.13 * edge_alpha, zorder=4)
+                        _draw_gradient_segment(ax, w_seg, c_start, speaker_color, c_end, lw=1.75 * thin_factor, alpha=0.82 * edge_alpha, zorder=5)
 
             # Primary rhetorical contour shifting into each vertex's dominant emotion color
             for k, (seg, _) in enumerate(segments):
@@ -440,9 +439,9 @@ def plot_rhetorical_overlay(
                 c_start = EMOTION_COLORS.get(em_start, EMOTION_COLORS["neutral"])
                 c_end = EMOTION_COLORS.get(em_end, EMOTION_COLORS["neutral"])
 
-                _draw_gradient_segment(ax, seg, c_start, speaker_color, c_end, lw=8.0, alpha=0.075, zorder=6)
-                _draw_gradient_segment(ax, seg, c_start, speaker_color, c_end, lw=3.6, alpha=0.20, zorder=7)
-                _draw_gradient_segment(ax, seg, c_start, speaker_color, c_end, lw=1.85, alpha=0.96, zorder=8)
+                _draw_gradient_segment(ax, seg, c_start, speaker_color, c_end, lw=10.0, alpha=0.075, zorder=6)
+                _draw_gradient_segment(ax, seg, c_start, speaker_color, c_end, lw=4.5, alpha=0.20, zorder=7)
+                _draw_gradient_segment(ax, seg, c_start, speaker_color, c_end, lw=2.4, alpha=0.96, zorder=8)
 
         top_idx = int(np.argmax(vals))
         active_hit_vals = hit_rates[active_idx]
@@ -453,19 +452,19 @@ def plot_rhetorical_overlay(
         else:
             spark_note = ""
 
-        lim = 1.44
+        lim = 1.72
         ax.set_xlim(-lim, lim)
-        ax.set_ylim(-lim + 0.06, lim + 0.16)
+        ax.set_ylim(-lim + 0.08, lim + 0.22)
 
         # Panel header with speaker accent bar and summary stats
-        ax.plot([-0.92, -0.76], [1.47, 1.47], color=speaker_color, lw=2.6, solid_capstyle="round", zorder=12)
-        ax.text(-0.71, 1.47, speech_label, color=INK, fontsize=10.5, fontweight="bold", family="serif", va="center", zorder=12)
+        ax.plot([-1.12, -0.94], [1.75, 1.75], color=speaker_color, lw=2.6, solid_capstyle="round", zorder=12)
+        ax.text(-0.88, 1.75, speech_label, color=INK, fontsize=11.5, fontweight="bold", family="serif", va="center", zorder=12)
         ax.text(
-            -0.92,
-            1.35,
+            -1.12,
+            1.61,
             f"peak: {labels[top_idx]} ({vals[top_idx]:.0%}){spark_note}",
             color=INK_2,
-            fontsize=7.6,
+            fontsize=8.4,
             family="serif",
             va="center",
             zorder=12,
@@ -474,21 +473,21 @@ def plot_rhetorical_overlay(
     for empty_idx in range(n_speeches, len(axes_flat)):
         axes_flat[empty_idx].axis("off")
 
-    fig.text(0.03, 0.978, "Rhetorical contours", color=INK, fontsize=19, family="serif", va="top")
+    fig.text(0.025, 0.978, "Rhetorical Polygons", color=INK, fontsize=20.5, family="serif", va="top")
     fig.text(
-        0.03,
+        0.025,
         0.054,
         f"Contours link active rhetorical devices (>={threshold:.0%} of sentences, 0%-{rmax:.0%}), shifting into each device's dominant emotion color; outward contour waves amplify within-speech applause peaks (within {applause_window:.1f}s).",
         color=INK_2,
-        fontsize=7.9,
+        fontsize=8.8,
         family="serif",
         va="bottom",
     )
 
     ordered_em = [e for e in _DEFAULT_EMOTION_COLORS if e in used_emotions] + [e for e in sorted(used_emotions) if e not in _DEFAULT_EMOTION_COLORS]
     if ordered_em:
-        fig.text(0.03, 0.024, "Emotion:", color=INK_2, fontsize=8.2, family="serif", va="center")
-        ex = 0.092
+        fig.text(0.025, 0.024, "Emotion:", color=INK_2, fontsize=9.0, family="serif", va="center")
+        ex = 0.082
         aspect = fig_w / fig_h
         r_y = 0.0052
         r_x = r_y / aspect
@@ -496,10 +495,10 @@ def plot_rhetorical_overlay(
             ecol = EMOTION_COLORS.get(em, "#a0aec0")
             dot = Circle((ex, 0.024), radius=r_y, transform=fig.transFigure, facecolor=ecol, edgecolor="none", zorder=20)
             fig.add_artist(dot)
-            fig.text(ex + r_x + 0.005, 0.024, em, color=INK, fontsize=8.0, family="serif", va="center")
-            ex += 0.026 + 0.0058 * len(em)
+            fig.text(ex + r_x + 0.004, 0.024, em, color=INK, fontsize=8.8, family="serif", va="center")
+            ex += 0.022 + 0.0050 * len(em)
 
-    fig.subplots_adjust(left=0.025, right=0.975, top=0.925, bottom=0.088, wspace=0.14, hspace=0.16)
+    fig.subplots_adjust(left=0.025, right=0.945, top=0.925, bottom=0.088, wspace=0.30, hspace=0.18)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     buf = io.BytesIO()
     fig.savefig(buf, format="png", facecolor=BG)
@@ -512,6 +511,7 @@ def plot_rhetorical_overlay(
         saved_path.write_bytes(data)
     plt.close(fig)
     return saved_path
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Plot overlaid rhetorical contours with line-aligned glyphs.")
@@ -554,6 +554,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
-
-

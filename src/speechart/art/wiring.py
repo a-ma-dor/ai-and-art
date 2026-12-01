@@ -214,8 +214,8 @@ def draw_portrait(ax, d: dict, cx: float = 0.0, cy: float = 0.0, scale: float = 
     return sp
 
 
-def _frame(size: float = 12):
-    fig = plt.figure(figsize=(size, size), dpi=200, facecolor=BG)
+def _frame(size: float = 12, dpi: int = 200):
+    fig = plt.figure(figsize=(size, size), dpi=dpi, facecolor=BG)
     ax = fig.add_axes([0, 0, 1, 1])
     ax.set_facecolor(BG)
     ax.set_aspect("equal")
@@ -223,12 +223,13 @@ def _frame(size: float = 12):
     return fig, ax
 
 
-def _legend(fig, emotions_present, y=0.03):
+def _legend(fig, emotions_present, y=0.025, fontsize=14):
     keys = [k for k in EMOTION if k in emotions_present]
+    step = min(0.105, 0.92 / max(len(keys), 1))
     for i, k in enumerate(keys):
-        x = 0.04 + i * 0.095
-        fig.patches.append(plt.Circle((x, y + 0.006), 0.004, color=EMOTION[k], transform=fig.transFigure, figure=fig))
-        fig.text(x + 0.008, y, k.lower(), color=INK_2, fontsize=7, family="serif")
+        x = 0.03 + i * step
+        fig.patches.append(plt.Circle((x, y + 0.008), 0.0065, color=EMOTION[k], transform=fig.transFigure, figure=fig))
+        fig.text(x + 0.011, y, k.lower(), color=INK, fontsize=12, family="serif", va="bottom")
 
 
 def render_portrait(sid: str, path: Path, annotated: bool = False) -> None:
@@ -239,15 +240,15 @@ def render_portrait(sid: str, path: Path, annotated: bool = False) -> None:
     ax.set_xlim(-lim, lim)
     ax.set_ylim(-lim, lim)
     m = d["meta"]
-    fig.text(0.04, 0.965, f"{m['speaker']}", color=INK, fontsize=15, family="serif")
-    fig.text(0.04, 0.945, f"{m['title']}, {m['date'][:4]}" + (" (excerpt)" if m.get("excerpt") else ""),
-             color=INK_2, fontsize=9, family="serif")
+    fig.text(0.04, 0.965, f"{m['speaker']}", color=INK, fontsize=20, family="serif")
+    fig.text(0.04, 0.935, f"{m['title']}, {m['date'][:4]}" + (" (excerpt)" if m.get("excerpt") else ""),
+             color=INK, fontsize=13, family="serif")
     if annotated:
         fig.text(0.96, 0.965, "spiral: the speech from center outward   stroke: one breath, bent by its pitch,\n"
                  "width = loudness   color: emotion the AI hears   threads: sentences echoing in meaning\n"
                  "gold: applause   marks: where the speech changes character",
-                 color=INK_2, fontsize=6.5, family="serif", ha="right", va="top")
-        _legend(fig, set(d["sentences"].emotion.dropna()))
+                 color=INK, fontsize=10, family="serif", ha="right", va="top")
+        _legend(fig, set(d["sentences"].emotion.dropna()), fontsize=12)
     fig.savefig(path, facecolor=BG)
     plt.close(fig)
 
@@ -262,7 +263,7 @@ def render_constellation(ids: list[str], path: Path, title: str = "The Hidden Wi
     ds = sorted([load(s) for s in ids], key=lambda d: d["meta"]["date"])
     n = len(ds)
     R, scale = 1.55, 0.78
-    fig, ax = _frame(16)
+    fig, ax = _frame(16, dpi=375)
     centres, spirals = {}, {}
     for i, d in enumerate(ds):
         a = np.pi / 2 + np.pi / n - 2 * np.pi * i / n
@@ -270,9 +271,9 @@ def render_constellation(ids: list[str], path: Path, title: str = "The Hidden Wi
         spirals[d["sid"]] = draw_portrait(ax, d, cx, cy, scale, thread_alpha=0.55)
         centres[d["sid"]] = (cx, cy, d)
         m = d["meta"]
-        ty = cy + (1.13 if cy > 0 else -1.13) * scale
+        ty = cy + (1.18 if cy > 0 else -1.18) * scale
         ax.text(cx, ty, f"{m['speaker']}\n{m['title']}, {m['date'][:4]}" + (" (excerpt)" if m.get("excerpt") else ""),
-                color=INK_2, fontsize=8, family="serif", ha="center", va="bottom" if cy > 0 else "top")
+                color=INK, fontsize=14, family="serif", ha="center", va="bottom" if cy > 0 else "top")
 
     e = ds[0]["edges"]
     across = e[e.kind == "across"] if len(e) else e
@@ -298,12 +299,20 @@ def render_constellation(ids: list[str], path: Path, title: str = "The Hidden Wi
 
     lim = R + 1.12 * scale
     ax.set_xlim(-lim, lim)
-    ax.set_ylim(-lim - 0.08, lim + 0.04)
-    fig.text(0.03, 0.975, title, color=INK, fontsize=18, family="serif", va="top")
-    fig.text(0.03, 0.055, "Each spiral is one speech, center outward. Each stroke is one breath, bent by its pitch; "
-             "width is loudness; color is the emotion the AI hears.\nColored threads: sentences echoing each other "
-             "inside a speech. White threads: echoes between speeches, found by an AI that places every sentence in a "
-             "space of meaning. Gold: applause.", color=INK_2, fontsize=8.5, family="serif", va="bottom")
-    _legend(fig, set().union(*[set(d["sentences"].emotion.dropna()) for d in ds]), y=0.02)
-    fig.savefig(path, facecolor=BG)
+    ax.set_ylim(-lim - 1.05, lim + 0.30)
+    fig.text(0.03, 0.975, title, color=INK, fontsize=24, family="serif", va="top")
+    fig.text(
+        0.03,
+        0.062,
+        "Each spiral is one speech, center outward. Each stroke is one breath, bent by its pitch; "
+        "width is loudness; color is the emotion the AI hears.\nColored threads: sentences echoing each other "
+        "inside a speech.\nWhite threads: echoes between speeches, found by an AI that places every sentence in a "
+        "space of meaning. Gold: applause.",
+        color=INK,
+        fontsize=12,
+        family="serif",
+        va="bottom",
+    )
+    _legend(fig, set().union(*[set(d["sentences"].emotion.dropna()) for d in ds]), y=0.022, fontsize=14)
+    fig.savefig(path, dpi=375, facecolor=BG)
     plt.close(fig)
