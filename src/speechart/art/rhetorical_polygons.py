@@ -1,4 +1,4 @@
-﻿"""Overlaid rhetorical contours with line-aligned prosodic glyphs and concentric shape ripples.
+"""Overlaid rhetorical contours with line-aligned prosodic glyphs and concentric shape ripples.
 
 Usage:
     uv run python scripts/rhetorical_polygons.py malala_2013_un mlk_1963_dream thunberg_2018_cop24 thunberg_2019_un trump_2017_inauguration
@@ -20,7 +20,7 @@ from matplotlib.colors import to_rgb
 from speechart import compare
 from speechart.art import wiring
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3]
 
 BG = getattr(wiring, "BG", "#07070b")
 INK = getattr(wiring, "INK", "#f0ece1")
